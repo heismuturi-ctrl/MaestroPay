@@ -1,0 +1,1078 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaestroPay | Administration</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        :root {
+            --background: #050b18;
+            --sidebar: #07152b;
+            --panel: #0b1c35;
+            --panel-light: #102746;
+            --blue: #168cff;
+            --blue-light: #55b4ff;
+            --white: #ffffff;
+            --muted: #9bb0ca;
+            --border: #1c385b;
+            --green: #20c997;
+            --orange: #ffb547;
+            --red: #ff5263;
+        }
+
+        body {
+            background: var(--background);
+            color: var(--white);
+            min-height: 100vh;
+        }
+
+        button, input, select, textarea {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* LOGIN */
+
+        .login-screen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: var(--background);
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 35px;
+            border-radius: 17px;
+            box-shadow: 0 20px 60px rgba(0,0,0,.35);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+
+        .brand-icon {
+            width: 48px;
+            height: 48px;
+            display: grid;
+            place-items: center;
+            background: var(--blue);
+            border-radius: 12px;
+            font-size: 29px;
+        }
+
+        .brand h2 {
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .brand span {
+            color: var(--blue-light);
+        }
+
+        .login-card h1 {
+            font-size: 27px;
+            margin-bottom: 10px;
+        }
+
+        .login-card p {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .field {
+            margin-bottom: 18px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .field input,
+        .field select,
+        .field textarea {
+            width: 100%;
+            padding: 13px;
+            border-radius: 9px;
+            background: #061226;
+            border: 1px solid var(--border);
+            color: white;
+            outline: none;
+        }
+
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            border-color: var(--blue);
+        }
+
+        .primary-btn {
+            background: var(--blue);
+            color: white;
+            border: none;
+            padding: 13px 18px;
+            border-radius: 9px;
+            font-weight: 700;
+            transition: .2s;
+        }
+
+        .primary-btn:hover {
+            background: #0874db;
+        }
+
+        .full-btn {
+            width: 100%;
+        }
+
+        .login-note {
+            margin-top: 18px;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        /* DASHBOARD */
+
+        .dashboard {
+            display: none;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 245px;
+            background: var(--sidebar);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            padding: 25px 17px;
+            overflow-y: auto;
+        }
+
+        .sidebar .brand {
+            margin-bottom: 42px;
+        }
+
+        .sidebar-label {
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            padding: 0 12px;
+            margin-bottom: 13px;
+        }
+
+        .nav-item {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            padding: 13px 12px;
+            margin-bottom: 6px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: #123763;
+            color: white;
+        }
+
+        .nav-item.active {
+            border-left: 3px solid var(--blue);
+        }
+
+        .sidebar-bottom {
+            margin-top: 35px;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+        }
+
+        .logout-btn {
+            width: 100%;
+            border: 1px solid #28517d;
+            color: white;
+            background: transparent;
+            padding: 12px;
+            border-radius: 9px;
+        }
+
+        .logout-btn:hover {
+            background: #123763;
+        }
+
+        .main {
+            margin-left: 245px;
+            padding: 28px;
+            max-width: 1600px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .topbar h1 {
+            font-size: 25px;
+        }
+
+        .topbar p {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 7px;
+        }
+
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 10px 15px;
+            border-radius: 12px;
+        }
+
+        .avatar {
+            width: 39px;
+            height: 39px;
+            background: var(--blue);
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+
+        .admin-profile strong {
+            font-size: 12px;
+        }
+
+        .admin-profile small {
+            display: block;
+            color: var(--muted);
+            font-size: 10px;
+            margin-top: 4px;
+        }
+
+        /* DASHBOARD CARDS */
+
+        .welcome-card {
+            background: linear-gradient(115deg, #0c3970, #0b1c35);
+            border: 1px solid #1a5595;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .welcome-card small {
+            color: var(--blue-light);
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .welcome-card h2 {
+            margin: 10px 0;
+            font-size: 25px;
+        }
+
+        .welcome-card p {
+            color: #d0e3f7;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .date-time {
+            margin-top: 15px;
+            font-size: 12px;
+            color: #b9d9fa;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 20px;
+        }
+
+        .stat-card small {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 27px;
+            margin-top: 12px;
+        }
+
+        .stat-card .accent {
+            color: var(--blue-light);
+        }
+
+        .section {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 23px;
+            margin-bottom: 23px;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .section-heading h2 {
+            font-size: 17px;
+        }
+
+        .secondary-btn {
+            border: 1px solid #2865a1;
+            background: transparent;
+            color: var(--blue-light);
+            padding: 9px 13px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        .secondary-btn:hover {
+            background: #123763;
+        }
+
+        /* TABLES */
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th {
+            color: var(--muted);
+            text-align: left;
+            font-size: 11px;
+            padding: 13px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 15px 12px;
+            font-size: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 9px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .pending {
+            background: #453311;
+            color: var(--orange);
+        }
+
+        .approved {
+            background: #103b38;
+            color: var(--green);
+        }
+
+        .rejected {
+            background: #481c2b;
+            color: var(--red);
+        }
+
+        .not-verified {
+            background: #3c2d15;
+            color: var(--orange);
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        /* FORMS AND PAGES */
+
+        .page-content {
+            display: none;
+        }
+
+        .page-content.active {
+            display: block;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .service-price {
+            color: var(--blue-light);
+            font-weight: 700;
+        }
+
+        .info-note {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+            margin-top: 15px;
+        }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 20px 0;
+            margin-top: 30px;
+            color: var(--muted);
+            text-align: center;
+            font-size: 11px;
+            line-height: 1.8;
+        }
+
+        footer strong {
+            color: var(--blue-light);
+        }
+
+        @media(max-width: 950px) {
+            .sidebar {
+                width: 190px;
+            }
+
+            .main {
+                margin-left: 190px;
+                padding: 20px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 650px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                bottom: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .sidebar .brand {
+                margin-bottom: 20px;
+            }
+
+            .sidebar nav {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 5px;
+            }
+
+            .sidebar-bottom {
+                margin-top: 15px;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 18px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full-width {
+                grid-column: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- ADMIN LOGIN -->
+
+<div class="login-screen" id="loginScreen">
+    <div class="login-card">
+
+        <div class="brand">
+            <div class="brand-icon">𝄞</div>
+            <h2>Maestro<span>Pay</span></h2>
+        </div>
+
+        <h1>Administrator Login</h1>
+        <p>
+            Secure access to the MaestroPay administration portal.
+            Only authorised administrators should continue.
+        </p>
+
+        <form id="adminLoginForm">
+
+            <div class="field">
+                <label>Administrator Email</label>
+                <input type="email" id="adminEmail"
+                    placeholder="Enter administrator email" required>
+            </div>
+
+            <div class="field">
+                <label>Password</label>
+                <input type="password" id="adminPassword"
+                    placeholder="Enter administrator password" required>
+            </div>
+
+            <button type="submit" class="primary-btn full-btn">
+                Sign In Securely
+            </button>
+
+        </form>
+
+        <div class="login-note">
+            This login screen is a front-end prototype.
+            Secure Supabase authentication and administrator
+            authorisation must be connected before deployment for real use.
+        </div>
+
+    </div>
+</div>
+
+
+<!-- ADMIN DASHBOARD -->
+
+<div class="dashboard" id="adminDashboard">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">𝄞</div>
+            <h2>Maestro<span>Pay</span></h2>
+        </div>
+
+        <div class="sidebar-label">ADMINISTRATION</div>
+
+        <nav>
+            <button class="nav-item active" onclick="showPage('overview', this)">
+                ▦ Dashboard
+            </button>
+
+            <button class="nav-item" onclick="showPage('bookings', this)">
+                ♫ Booking Requests
+            </button>
+
+            <button class="nav-item" onclick="showPage('payments', this)">
+                ◈ Payment Verification
+            </button>
+
+            <button class="nav-item" onclick="showPage('receipts', this)">
+                ▤ Receipts
+            </button>
+
+            <button class="nav-item" onclick="showPage('services', this)">
+                ⚙ Services & Prices
+            </button>
+
+            <button class="nav-item" onclick="showPage('messages', this)">
+                ✉ Customer Messages
+            </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <button class="logout-btn" onclick="logout()">
+                Sign Out
+            </button>
+        </div>
+
+    </aside>
+
+
+    <main class="main">
+
+        <div class="topbar">
+            <div>
+                <h1 id="pageTitle">Dashboard Overview</h1>
+                <p>MaestroPay Administration Centre</p>
+            </div>
+
+            <div class="admin-profile">
+                <div class="avatar">PM</div>
+                <div>
+                    <strong>Pianist Muturi</strong>
+                    <small>Administrator</small>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- OVERVIEW PAGE -->
+
+        <section class="page-content active" id="overview">
+
+            <div class="welcome-card">
+                <small>MAESTROPAY ADMINISTRATION</small>
+                <h2>Welcome Pianist Muturi</h2>
+                <p>
+                    Manage your customers, review booking requests,
+                    monitor payment submissions and issue verified receipts.
+                </p>
+                <div class="date-time" id="kenyaClock">
+                    Loading Kenya date and time...
+                </div>
+            </div>
+
+            <div class="stats">
+
+                <div class="stat-card">
+                    <small>Total Booking Requests</small>
+                    <h2 class="accent" id="totalBookings">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <small>Pending Requests</small>
+                    <h2 id="pendingBookings">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <small>Payments Awaiting Verification</small>
+                    <h2 id="pendingPayments">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <small>Verified Revenue</small>
+                    <h2 class="accent" id="verifiedRevenue">KES 0</h2>
+                </div>
+
+            </div>
+
+            <div class="section">
+                <div class="section-heading">
+                    <h2>Recent Booking Requests</h2>
+                    <button class="secondary-btn"
+                        onclick="showPage('bookings', null)">
+                        View All
+                    </button>
+                </div>
+
+                <div class="empty">
+                    Booking records will appear here after the
+                    Supabase database connection is completed.
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-heading">
+                    <h2>Administration Reminders</h2>
+                </div>
+
+                <p class="info-note">
+                    • Review new booking requests before approving them.<br>
+                    • Confirm the requested service and amount.<br>
+                    • Reconcile M-Pesa payment codes with actual provider
+                    transaction records before verification.<br>
+                    • Issue receipts only after successful payment verification.
+                </p>
+            </div>
+
+        </section>
+
+
+        <!-- BOOKINGS PAGE -->
+
+        <section class="page-content" id="bookings">
+
+            <div class="section">
+                <div class="section-heading">
+                    <h2>Customer Booking Requests</h2>
+                    <button class="secondary-btn" onclick="alert('Database connection is pending.')">
+                        Refresh
+                    </button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Customer</th>
+                                <th>Service</th>
+                                <th>Quantity</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="6" class="empty">
+                                    No connected booking records yet.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="info-note">
+                    Approve or reject customer requests after reviewing
+                    the booking details. These controls will be connected
+                    to the database.
+                </p>
+            </div>
+
+        </section>
+
+
+        <!-- PAYMENT VERIFICATION PAGE -->
+
+        <section class="page-content" id="payments">
+
+            <div class="section">
+                <div class="section-heading">
+                    <h2>M-Pesa Payment Verification</h2>
+                </div>
+
+                <form id="verificationForm">
+
+                    <div class="form-grid">
+
+                        <div class="field">
+                            <label>Customer Full Name</label>
+                            <input type="text" id="paymentCustomer"
+                                placeholder="Customer name">
+                        </div>
+
+                        <div class="field">
+                            <label>M-Pesa Transaction Code</label>
+                            <input type="text" id="mpesaCode"
+                                placeholder="Enter full M-Pesa code">
+                        </div>
+
+                        <div class="field">
+                            <label>Amount Paid (KES)</label>
+                            <input type="number" id="amountPaid"
+                                placeholder="Enter amount">
+                        </div>
+
+                        <div class="field">
+                            <label>Payment Date and Time</label>
+                            <input type="datetime-local" id="paymentDate">
+                        </div>
+
+                        <div class="field full-width">
+                            <label>Verification Notes</label>
+                            <textarea id="verificationNotes"
+                                placeholder="Add verification notes"></textarea>
+                        </div>
+
+                    </div>
+
+                    <button type="submit" class="primary-btn">
+                        Submit Verification Record
+                    </button>
+
+                </form>
+
+                <p class="info-note">
+                    Important: A customer's submitted M-Pesa code is not
+                    proof of payment. Verify the transaction against
+                    authorised provider records, a webhook or a statement
+                    before marking it as paid.
+                </p>
+            </div>
+
+        </section>
+
+
+        <!-- RECEIPTS PAGE -->
+
+        <section class="page-content" id="receipts">
+
+            <div class="section">
+                <div class="section-heading">
+                    <h2>Receipt Management</h2>
+                </div>
+
+                <div class="empty">
+                    Verified receipts will appear here once payment
+                    verification and receipt generation are connected.
+                </div>
+
+                <p class="info-note">
+                    Each receipt will include a unique receipt number,
+                    customer name, service, amount, M-Pesa code,
+                    payment date and time, and verification status.
+                    Customers and the administrator will both have
+                    access to the approved receipt.
+                </p>
+            </div>
+
+        </section>
+
+
+        <!-- SERVICES PAGE -->
+
+        <section class="page-content" id="services">
+
+            <div class="section">
+                <div class="section-heading">
+                    <h2>Services & Prices</h2>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th>Price</th>
+                                <th>Pricing Unit</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <td>Student Exam Accompaniments</td>
+                                <td class="service-price">KES 150</td>
+                                <td>Per piece</td>
+                            </tr>
+
+                            <tr>
+                                <td>Large-Scale Choral Accompaniments</td>
+                                <td class="service-price">KES 3,000</td>
+                                <td>Per piece</td>
+                            </tr>
+
+                            <tr>
+                                <td>Church Mass Accompaniments</td>
+                                <td class="service-price">KES 3,500</td>
+                                <td>Per session</td>
+                            </tr>
+
+                            <tr>
+                                <td>Choir SATB / TTBB / SSA Training</td>
+                                <td class="service-price">KES 5,000</td>
+                                <td>Per service</td>
+                            </tr>
+
+                            <tr>
+                                <td>Piano Lessons</td>
+                                <td class="service-price">KES 5,000</td>
+                                <td>Per service</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="info-note">
+                    These are the current displayed prices.
+                    Editing and saving prices will be enabled through
+                    the administrator database connection.
+                </p>
+            </div>
+
+        </section>
+
+
+        <!-- MESSAGES PAGE -->
+
+        <section class="page-content" id="messages">
+
+            <div class="section">
+                <div class="section-heading">
+                    <h2>Customer Messages</h2>
+                </div>
+
+                <div class="empty">
+                    Customer conversations and notifications
+                    will appear here after messaging is connected.
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <footer>
+            <strong>MaestroPay Music Company</strong><br>
+            Administration Portal | Service by Joseph Muturi<br>
+            Credits to MaestroPay<br>
+            &copy; 2026 MaestroPay Music Company. All rights reserved.
+        </footer>
+
+    </main>
+
+</div>
+
+
+<script>
+
+    // KENYA DATE AND TIME
+
+    function updateKenyaClock() {
+        const now = new Date();
+
+        const formatted = new Intl.DateTimeFormat("en-KE", {
+            timeZone: "Africa/Nairobi",
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: true
+        }).format(now);
+
+        document.getElementById("kenyaClock").textContent =
+            "Kenya Time: " + formatted;
+    }
+
+    updateKenyaClock();
+    setInterval(updateKenyaClock, 1000);
+
+
+    // PAGE NAVIGATION
+
+    function showPage(pageId, button) {
+
+        document.querySelectorAll(".page-content").forEach(page => {
+            page.classList.remove("active");
+        });
+
+        document.querySelectorAll(".nav-item").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        const selectedPage = document.getElementById(pageId);
+
+        if (selectedPage) {
+            selectedPage.classList.add("active");
+        }
+
+        if (button) {
+            button.classList.add("active");
+        }
+
+        const titles = {
+            overview: "Dashboard Overview",
+            bookings: "Booking Requests",
+            payments: "Payment Verification",
+            receipts: "Receipt Management",
+            services: "Services & Prices",
+            messages: "Customer Messages"
+        };
+
+        document.getElementById("pageTitle").textContent =
+            titles[pageId] || "Administration";
+    }
+
+
+    // PROTOTYPE LOGIN ONLY
+
+    document.getElementById("adminLoginForm")
+        .addEventListener("submit", function(event) {
+
+            event.preventDefault();
+
+            alert(
+                "The administrator login interface is ready. " +
+                "Secure Supabase authentication and admin-role " +
+                "verification must be connected before real access is enabled."
+            );
+
+        });
+
+
+    // PROTOTYPE PAYMENT FORM ONLY
+
+    document.getElementById("verificationForm")
+        .addEventListener("submit", function(event) {
+
+            event.preventDefault();
+
+            alert(
+                "Payment verification is not connected yet. " +
+                "Do not mark a payment as verified based only on " +
+                "customer-submitted information."
+            );
+
+        });
+
+
+    // SIGN OUT
+
+    function logout() {
+
+        document.getElementById("adminDashboard").style.display = "none";
+        document.getElementById("loginScreen").style.display = "flex";
+
+        document.getElementById("adminLoginForm").reset();
+
+    }
+
+</script>
+
+</body>
+</html>
