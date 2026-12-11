@@ -5,8 +5,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MaestroPay | Administration</title>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Inter,sans-serif}
@@ -17,7 +19,7 @@
  --orange:#ffb547;--red:#ff5263
 }
 body{background:var(--background);color:var(--white);min-height:100vh}
-button,input{font:inherit}
+button,input,textarea{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
 .login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -28,11 +30,12 @@ button{cursor:pointer}
 .brand span{color:var(--blue-light)}
 .login-card h1{font-size:27px;margin-bottom:10px}
 .login-card p{color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:25px}
-.field{margin-bottom:18px}
+.field{margin-bottom:15px}
 .field label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
-.field input{width:100%;padding:13px;border-radius:9px;background:#061226;border:1px solid var(--border);color:white;outline:none}
-.field input:focus{border-color:var(--blue)}
-.primary-btn{background:var(--blue);color:white;border:0;padding:13px 18px;border-radius:9px;font-weight:700}
+.field input,.field textarea{width:100%;padding:12px;border-radius:9px;background:#061226;border:1px solid var(--border);color:white;outline:none}
+.field textarea{min-height:75px;resize:vertical}
+.field input:focus,.field textarea:focus{border-color:var(--blue)}
+.primary-btn{background:var(--blue);color:white;border:0;padding:11px 16px;border-radius:9px;font-weight:700}
 .primary-btn:hover{background:#0874db}
 .primary-btn:disabled{opacity:.6;cursor:wait}
 .full-btn{width:100%}
@@ -65,7 +68,7 @@ button{cursor:pointer}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:25px}
 .stat-card{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:20px}
 .stat-card small{color:var(--muted);font-size:12px}
-.stat-card h2{font-size:27px;margin-top:12px}
+.stat-card h2{font-size:24px;margin-top:12px;overflow-wrap:anywhere}
 .stat-card .accent{color:var(--blue-light)}
 .section{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:23px;margin-bottom:23px}
 .section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
@@ -73,13 +76,14 @@ button{cursor:pointer}
 .secondary-btn{border:1px solid #2865a1;background:transparent;color:var(--blue-light);padding:9px 13px;border-radius:8px;font-size:12px}
 .secondary-btn:hover{background:#123763}
 .table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:650px}
+table{width:100%;border-collapse:collapse;min-width:700px}
 th{color:var(--muted);text-align:left;font-size:11px;padding:13px 12px;border-bottom:1px solid var(--border)}
 td{padding:15px 12px;font-size:12px;border-bottom:1px solid var(--border);vertical-align:middle}
-.status{display:inline-block;padding:6px 9px;border-radius:20px;font-size:10px;font-weight:700}
+.status{display:inline-block;padding:6px 9px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase}
 .pending{background:#453311;color:var(--orange)}
 .approved{background:#103b38;color:var(--green)}
 .rejected{background:#481c2b;color:var(--red)}
+.paid{background:#103b38;color:var(--green)}
 .empty{text-align:center;padding:30px;color:var(--muted);font-size:13px}
 .page-content{display:none}
 .page-content.active{display:block}
@@ -89,6 +93,9 @@ footer strong{color:var(--blue-light)}
 .action-buttons{display:flex;gap:7px;flex-wrap:wrap}
 .danger-btn{border:1px solid #8c3444;background:transparent;color:#ff8290;padding:8px 11px;border-radius:8px;font-size:11px}
 .success-btn{border:1px solid #207c68;background:transparent;color:#55d9b7;padding:8px 11px;border-radius:8px;font-size:11px}
+.note-input{width:100%;min-width:150px;background:#061226;color:white;border:1px solid var(--border);border-radius:7px;padding:8px;font-size:11px;margin-bottom:7px}
+.receipt-details{color:var(--muted);font-size:11px;line-height:1.8;margin-top:6px}
+.message-box{padding:14px;background:#061226;border:1px solid var(--border);border-radius:9px;color:var(--muted);font-size:12px;line-height:1.7;margin-top:12px}
 @media(max-width:950px){
  .sidebar{width:190px}.main{margin-left:190px;padding:20px}
  .stats{grid-template-columns:repeat(2,1fr)}
@@ -106,17 +113,14 @@ footer strong{color:var(--blue-light)}
 
 <body>
 
-<!-- ADMIN LOGIN -->
 <div class="login-screen" id="loginScreen">
  <div class="login-card">
   <div class="brand">
    <div class="brand-icon">𝄞</div>
    <h2>Maestro<span>Pay</span></h2>
   </div>
-
   <h1>Administrator Login</h1>
   <p>Sign in with your registered MaestroPay account. Only authorised administrators can access this dashboard.</p>
-
   <form id="adminLoginForm">
    <div class="field">
     <label for="adminEmail">Administrator Email</label>
@@ -128,32 +132,28 @@ footer strong{color:var(--blue-light)}
    </div>
    <button type="submit" class="primary-btn full-btn" id="loginButton">Sign In Securely</button>
   </form>
-
   <div id="adminMessage" class="info-note" role="status" aria-live="polite"></div>
   <div class="login-note">Unauthorised accounts will be signed out automatically.</div>
  </div>
 </div>
 
-<!-- ADMIN DASHBOARD -->
 <div class="dashboard" id="adminDashboard">
  <aside class="sidebar">
   <div class="brand">
    <div class="brand-icon">𝄞</div>
    <h2>Maestro<span>Pay</span></h2>
   </div>
-
   <div class="sidebar-label">ADMINISTRATION</div>
   <nav>
-   <button class="nav-item active" onclick="showPage('overview',this)">▦ Dashboard</button>
-   <button class="nav-item" onclick="showPage('bookings',this)">♫ Booking Requests</button>
-   <button class="nav-item" onclick="showPage('payments',this)">◈ Payment Verification</button>
-   <button class="nav-item" onclick="showPage('receipts',this)">▤ Receipts</button>
-   <button class="nav-item" onclick="showPage('services',this)">⚙ Services & Prices</button>
-   <button class="nav-item" onclick="showPage('messages',this)">✉ Customer Messages</button>
+   <button class="nav-item active" data-page="overview">▦ Dashboard</button>
+   <button class="nav-item" data-page="bookings">♫ Booking Requests</button>
+   <button class="nav-item" data-page="payments">◈ Payment Verification</button>
+   <button class="nav-item" data-page="receipts">▤ Receipts</button>
+   <button class="nav-item" data-page="services">⚙ Services &amp; Prices</button>
+   <button class="nav-item" data-page="messages">✉ Customer Messages</button>
   </nav>
-
   <div class="sidebar-bottom">
-   <button class="logout-btn" onclick="logout()">Sign Out</button>
+   <button class="logout-btn" id="logoutButton">Sign Out</button>
   </div>
  </aside>
 
@@ -172,45 +172,30 @@ footer strong{color:var(--blue-light)}
    </div>
   </div>
 
-  <!-- OVERVIEW -->
   <section class="page-content active" id="overview">
    <div class="welcome-card">
     <small>MAESTROPAY ADMINISTRATION</small>
     <h2>Welcome to MaestroPay</h2>
-    <p>Manage customer bookings, review service requests and monitor your administration dashboard.</p>
+    <p>Manage customer bookings, verify M-Pesa payments and issue customer receipts.</p>
     <div class="date-time" id="kenyaClock">Loading Kenya date and time...</div>
    </div>
 
    <div class="stats">
-    <div class="stat-card">
-     <small>Total Booking Requests</small>
-     <h2 class="accent" id="totalBookings">0</h2>
-    </div>
-    <div class="stat-card">
-     <small>Pending Requests</small>
-     <h2 id="pendingBookings">0</h2>
-    </div>
-    <div class="stat-card">
-     <small>Payments Awaiting Verification</small>
-     <h2 id="pendingPayments">Not connected</h2>
-    </div>
-    <div class="stat-card">
-     <small>Verified Revenue</small>
-     <h2 class="accent" id="verifiedRevenue">Not connected</h2>
-    </div>
+    <div class="stat-card"><small>Total Booking Requests</small><h2 class="accent" id="totalBookings">0</h2></div>
+    <div class="stat-card"><small>Pending Requests</small><h2 id="pendingBookings">0</h2></div>
+    <div class="stat-card"><small>Payments Awaiting Verification</small><h2 id="pendingPayments">0</h2></div>
+    <div class="stat-card"><small>Verified Revenue</small><h2 class="accent" id="verifiedRevenue">KES 0</h2></div>
    </div>
 
    <div class="section">
     <div class="section-heading">
      <h2>Recent Booking Requests</h2>
-     <button class="secondary-btn" onclick="showPage('bookings',null)">View All</button>
+     <button class="secondary-btn" data-goto="bookings">View All</button>
     </div>
     <div class="table-wrap">
      <table>
       <thead><tr><th>Customer</th><th>Service</th><th>Amount</th><th>Status</th></tr></thead>
-      <tbody id="recentBookingsBody">
-       <tr><td colspan="4" class="empty">Sign in to load bookings.</td></tr>
-      </tbody>
+      <tbody id="recentBookingsBody"><tr><td colspan="4" class="empty">Loading bookings...</td></tr></tbody>
      </table>
     </div>
    </div>
@@ -219,76 +204,83 @@ footer strong{color:var(--blue-light)}
     <div class="section-heading"><h2>Administration Reminders</h2></div>
     <p class="info-note">
      • Review new booking requests before approving them.<br>
-     • Confirm the requested service and amount.<br>
-     • Verify M-Pesa transactions using authorised provider records before treating a payment as received.<br>
-     • Booking approval is not proof of payment.
+     • Booking approval allows the customer to proceed to the MaestroPay payment link.<br>
+     • Verify every M-Pesa transaction against reliable payment records before approving it.<br>
+     • Issue receipts only after payment verification.
     </p>
    </div>
   </section>
 
-  <!-- BOOKINGS -->
   <section class="page-content" id="bookings">
    <div class="section">
     <div class="section-heading">
      <h2>Customer Booking Requests</h2>
-     <button class="secondary-btn" onclick="loadBookings()">Refresh</button>
+     <button class="secondary-btn" id="refreshBookings">Refresh</button>
     </div>
     <div class="table-wrap">
      <table>
-      <thead>
-       <tr>
-        <th>Customer</th><th>Service</th><th>Quantity</th>
-        <th>Amount</th><th>Status</th><th>Action</th>
-       </tr>
-      </thead>
-      <tbody id="bookingsTableBody">
-       <tr><td colspan="6" class="empty">Sign in to load bookings.</td></tr>
-      </tbody>
+      <thead><tr><th>Customer</th><th>Service</th><th>Quantity</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="bookingsTableBody"><tr><td colspan="6" class="empty">Loading booking requests...</td></tr></tbody>
      </table>
     </div>
-    <p class="info-note">Only pending booking requests can be approved or rejected here.</p>
+    <p class="info-note">Approve or reject new booking requests. An approved booking allows the customer to access the MaestroPay payment link.</p>
    </div>
   </section>
 
-  <!-- PAYMENTS -->
   <section class="page-content" id="payments">
    <div class="section">
-    <div class="section-heading"><h2>M-Pesa Payment Verification</h2></div>
-    <p class="info-note">
-     Payment verification is not connected yet. Do not mark payments as received based only on a customer-submitted M-Pesa code or screenshot. We will connect this section to verified payment-provider records and webhooks.
-    </p>
+    <div class="section-heading">
+     <h2>M-Pesa Payment Verification</h2>
+     <button class="secondary-btn" id="refreshPayments">Refresh Payments</button>
+    </div>
+    <div class="message-box">
+     Review the customer's transaction code, amount and payment date. Verify the transaction against your actual M-Pesa or payment-provider records before approving it.
+    </div>
+    <div class="table-wrap" style="margin-top:18px">
+     <table>
+      <thead>
+       <tr><th>Customer</th><th>Service / Booking</th><th>M-Pesa Code</th><th>Amount Submitted</th><th>Payment Time</th><th>Status</th><th>Review</th></tr>
+      </thead>
+      <tbody id="paymentsTableBody"><tr><td colspan="7" class="empty">Loading payment submissions...</td></tr></tbody>
+     </table>
+    </div>
    </div>
   </section>
 
-  <!-- RECEIPTS -->
   <section class="page-content" id="receipts">
    <div class="section">
-    <div class="section-heading"><h2>Receipt Management</h2></div>
-    <div class="empty">Receipt generation will be connected after payment verification is implemented.</div>
-    <p class="info-note">Receipts should only be issued after a payment has been confirmed. They will include a unique receipt number, customer name, service, amount, M-Pesa transaction code, and payment date and time.</p>
+    <div class="section-heading">
+     <h2>Receipt Management</h2>
+     <button class="secondary-btn" id="refreshReceipts">Refresh Receipts</button>
+    </div>
+    <div class="message-box">
+     Issue a receipt for an approved payment. Each receipt receives a unique receipt number and verification token from Supabase. Customers can access their issued receipts in the customer dashboard.
+    </div>
+    <div class="table-wrap" style="margin-top:18px">
+     <table>
+      <thead><tr><th>Receipt Number</th><th>Customer</th><th>Service</th><th>Amount</th><th>M-Pesa Code</th><th>Issued</th></tr></thead>
+      <tbody id="receiptsTableBody"><tr><td colspan="6" class="empty">Loading receipts...</td></tr></tbody>
+     </table>
+    </div>
    </div>
   </section>
 
-  <!-- SERVICES -->
   <section class="page-content" id="services">
    <div class="section">
     <div class="section-heading">
-     <h2>Services & Prices</h2>
-     <button class="secondary-btn" onclick="loadServices()">Refresh</button>
+     <h2>Services &amp; Prices</h2>
+     <button class="secondary-btn" id="refreshServices">Refresh</button>
     </div>
     <div class="table-wrap">
      <table>
       <thead><tr><th>Service</th><th>Price</th><th>Pricing Unit</th><th>Availability</th></tr></thead>
-      <tbody id="servicesTableBody">
-       <tr><td colspan="4" class="empty">Loading services...</td></tr>
-      </tbody>
+      <tbody id="servicesTableBody"><tr><td colspan="4" class="empty">Loading services...</td></tr></tbody>
      </table>
     </div>
     <p class="info-note">Services and prices are read from Supabase. Editing prices will be added separately.</p>
    </div>
   </section>
 
-  <!-- MESSAGES -->
   <section class="page-content" id="messages">
    <div class="section">
     <div class="section-heading"><h2>Customer Messages</h2></div>
@@ -304,11 +296,9 @@ footer strong{color:var(--blue-light)}
  </main>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 "use strict";
 
-// SUPABASE CONNECTION
 const SUPABASE_URL = "https://ppexatnnimjgfmrdlvbm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bG6ADXBWl8aNB200DOwZAg_GYrHJY3U";
 
@@ -318,8 +308,11 @@ const supabaseClient = window.supabase.createClient(
 );
 
 let currentAdmin = null;
+let bookingsCache = [];
+let paymentsCache = [];
+let receiptsCache = [];
 
-const byId = (id) => document.getElementById(id);
+const byId = id => document.getElementById(id);
 
 function escapeHtml(value) {
  return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -333,7 +326,18 @@ function escapeHtml(value) {
 
 function money(value) {
  return "KES " + Number(value || 0).toLocaleString("en-KE", {
+  minimumFractionDigits:2,
   maximumFractionDigits:2
+ });
+}
+
+function formatDate(value) {
+ if (!value) return "—";
+ const date = new Date(value);
+ if (Number.isNaN(date.getTime())) return "—";
+ return date.toLocaleString("en-KE", {
+  dateStyle:"medium",
+  timeStyle:"short"
  });
 }
 
@@ -343,6 +347,16 @@ function showMessage(message = "", isError = false) {
  element.style.color = isError ? "#ff7b89" : "#20c997";
 }
 
+function setTableMessage(id, colspan, message) {
+ byId(id).innerHTML =
+  `<tr><td colspan="${colspan}" class="empty">${escapeHtml(message)}</td></tr>`;
+}
+
+function statusClass(status) {
+ const value = String(status || "").toLowerCase();
+ return ["pending","approved","rejected","paid"].includes(value) ? value : "pending";
+}
+
 function showLogin(message = "", isError = false) {
  currentAdmin = null;
  byId("adminDashboard").style.display = "none";
@@ -350,7 +364,6 @@ function showLogin(message = "", isError = false) {
  showMessage(message, isError);
 }
 
-// KENYA DATE AND TIME
 function updateKenyaClock() {
  const formatted = new Intl.DateTimeFormat("en-KE", {
   timeZone:"Africa/Nairobi",
@@ -369,7 +382,6 @@ function updateKenyaClock() {
 updateKenyaClock();
 setInterval(updateKenyaClock, 1000);
 
-// ADMINISTRATOR VERIFICATION
 async function verifyAdminAndOpen(session) {
  if (!session || !session.user) {
   showLogin();
@@ -392,7 +404,6 @@ async function verifyAdminAndOpen(session) {
  }
 
  currentAdmin = session.user;
-
  byId("loginScreen").style.display = "none";
  byId("adminDashboard").style.display = "block";
 
@@ -403,26 +414,21 @@ async function verifyAdminAndOpen(session) {
  await refreshDashboard();
 }
 
-// LOGIN
-byId("adminLoginForm").addEventListener("submit", async (event) => {
+byId("adminLoginForm").addEventListener("submit", async event => {
  event.preventDefault();
 
  const button = byId("loginButton");
- const email = byId("adminEmail").value.trim();
- const password = byId("adminPassword").value;
-
  button.disabled = true;
  button.textContent = "Signing in...";
  showMessage("");
 
  try {
   const { data, error } = await supabaseClient.auth.signInWithPassword({
-   email,
-   password
+   email:byId("adminEmail").value.trim(),
+   password:byId("adminPassword").value
   });
 
   if (error) throw error;
-
   await verifyAdminAndOpen(data.session);
  } catch (error) {
   console.error("Admin login failed:", error);
@@ -433,7 +439,6 @@ byId("adminLoginForm").addEventListener("submit", async (event) => {
  }
 });
 
-// LOGOUT
 async function logout() {
  const { error } = await supabaseClient.auth.signOut();
 
@@ -446,19 +451,18 @@ async function logout() {
  showLogin("You have signed out.");
 }
 
-// PAGE NAVIGATION
-function showPage(pageId, button) {
- document.querySelectorAll(".page-content").forEach(page => {
-  page.classList.remove("active");
- });
+function showPage(pageId, button = null) {
+ document.querySelectorAll(".page-content").forEach(page => page.classList.remove("active"));
+ document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
 
- document.querySelectorAll(".nav-item").forEach(item => {
-  item.classList.remove("active");
- });
+ const page = byId(pageId);
+ if (page) page.classList.add("active");
 
- const selectedPage = byId(pageId);
- if (selectedPage) selectedPage.classList.add("active");
  if (button) button.classList.add("active");
+ else {
+  const nav = document.querySelector(`.nav-item[data-page="${pageId}"]`);
+  if (nav) nav.classList.add("active");
+ }
 
  const titles = {
   overview:"Dashboard Overview",
@@ -468,14 +472,28 @@ function showPage(pageId, button) {
   services:"Services & Prices",
   messages:"Customer Messages"
  };
-
  byId("pageTitle").textContent = titles[pageId] || "Administration";
 
  if (pageId === "bookings") loadBookings();
+ if (pageId === "payments") loadPayments();
+ if (pageId === "receipts") loadReceipts();
  if (pageId === "services") loadServices();
 }
 
-// LOAD RELATED CUSTOMER AND SERVICE RECORDS
+document.querySelectorAll(".nav-item").forEach(button => {
+ button.addEventListener("click", () => showPage(button.dataset.page, button));
+});
+
+document.querySelectorAll("[data-goto]").forEach(button => {
+ button.addEventListener("click", () => showPage(button.dataset.goto));
+});
+
+byId("logoutButton").addEventListener("click", logout);
+byId("refreshBookings").addEventListener("click", loadBookings);
+byId("refreshPayments").addEventListener("click", loadPayments);
+byId("refreshReceipts").addEventListener("click", loadReceipts);
+byId("refreshServices").addEventListener("click", loadServices);
+
 async function fetchRelatedRows(table, columns, ids) {
  const uniqueIds = [...new Set(ids.filter(Boolean))];
  if (!uniqueIds.length) return [];
@@ -489,147 +507,145 @@ async function fetchRelatedRows(table, columns, ids) {
  return data || [];
 }
 
-// LOAD BOOKINGS
+async function loadBookingRecords() {
+ const { data, error } = await supabaseClient
+  .from("bookings")
+  .select("*")
+  .order("created_at", { ascending:false });
+
+ if (error) throw error;
+
+ const rows = data || [];
+
+ const [profiles, services] = await Promise.all([
+  fetchRelatedRows("profiles", "id,full_name,username,phone", rows.map(row => row.customer_id)),
+  fetchRelatedRows("services", "id,name,pricing_unit", rows.map(row => row.service_id))
+ ]);
+
+ const profileMap = new Map(profiles.map(row => [row.id,row]));
+ const serviceMap = new Map(services.map(row => [row.id,row]));
+
+ return rows.map(booking => ({
+  ...booking,
+  profile:profileMap.get(booking.customer_id),
+  service:serviceMap.get(booking.service_id)
+ }));
+}
+
+function updateStats() {
+ byId("totalBookings").textContent = bookingsCache.length;
+
+ byId("pendingBookings").textContent = bookingsCache.filter(row =>
+  row.status === "pending"
+ ).length;
+
+ byId("pendingPayments").textContent = paymentsCache.filter(row =>
+  row.status === "pending"
+ ).length;
+
+ const revenue = paymentsCache
+  .filter(row => row.status === "approved")
+  .reduce((sum,row) => sum + Number(row.amount_paid || 0), 0);
+
+ byId("verifiedRevenue").textContent = money(revenue);
+}
+
 async function loadBookings() {
  if (!currentAdmin) return;
 
- const body = byId("bookingsTableBody");
- body.innerHTML = '<tr><td colspan="6" class="empty">Loading booking requests...</td></tr>';
+ setTableMessage("bookingsTableBody",6,"Loading booking requests...");
 
  try {
-  const { data: bookings, error } = await supabaseClient
-   .from("bookings")
-   .select("*")
-   .order("created_at", { ascending:false });
-
-  if (error) throw error;
-
-  const rows = bookings || [];
-  const customerIds = rows.map(row => row.customer_id);
-  const serviceIds = rows.map(row => row.service_id);
-
-  const [profiles, services] = await Promise.all([
-   fetchRelatedRows("profiles", "id,full_name,username,phone", customerIds),
-   fetchRelatedRows("services", "id,name,pricing_unit", serviceIds)
-  ]);
-
-  const profileMap = new Map(profiles.map(profile => [profile.id, profile]));
-  const serviceMap = new Map(services.map(service => [service.id, service]));
-
-  const enrichedRows = rows.map(booking => ({
-   ...booking,
-   profile:profileMap.get(booking.customer_id),
-   service:serviceMap.get(booking.service_id)
-  }));
-
-  renderBookings(enrichedRows);
-  renderRecentBookings(enrichedRows.slice(0,5));
-  updateStats(enrichedRows);
-
+  bookingsCache = await loadBookingRecords();
+  renderBookings();
+  renderRecentBookings();
+  updateStats();
  } catch (error) {
   console.error("Could not load bookings:", error);
-  body.innerHTML = `<tr><td colspan="6" class="empty">Could not load bookings: ${escapeHtml(error.message)}</td></tr>`;
-  byId("recentBookingsBody").innerHTML =
-   `<tr><td colspan="4" class="empty">${escapeHtml(error.message)}</td></tr>`;
+  setTableMessage("bookingsTableBody",6,"Could not load bookings: " + error.message);
  }
 }
 
-// DISPLAY BOOKINGS
-function renderBookings(rows) {
+function renderBookings() {
  const body = byId("bookingsTableBody");
 
- if (!rows.length) {
-  body.innerHTML = '<tr><td colspan="6" class="empty">No booking requests have been submitted yet.</td></tr>';
+ if (!bookingsCache.length) {
+  setTableMessage("bookingsTableBody",6,"No booking requests have been submitted yet.");
   return;
  }
 
- body.innerHTML = rows.map(booking => {
+ body.innerHTML = bookingsCache.map(booking => {
   const customer = booking.profile?.full_name || booking.profile?.username || "Customer";
   const service = booking.service?.name || "Service unavailable";
   const status = String(booking.status || "pending").toLowerCase();
-  const amount = booking.total_amount ??
-   (Number(booking.quantity || 0) * Number(booking.unit_price || 0));
+  const amount = booking.total_amount ?? Number(booking.quantity || 0) * Number(booking.unit_price || 0);
 
   let actions = '<span class="info-note">No action</span>';
 
   if (status === "pending") {
    actions = `
     <div class="action-buttons">
-     <button class="success-btn" onclick="updateBookingStatus('${escapeHtml(booking.id)}','approved')">Approve</button>
-     <button class="danger-btn" onclick="updateBookingStatus('${escapeHtml(booking.id)}','rejected')">Reject</button>
+     <button class="success-btn" data-booking-action="approved" data-id="${escapeHtml(booking.id)}">Approve</button>
+     <button class="danger-btn" data-booking-action="rejected" data-id="${escapeHtml(booking.id)}">Reject</button>
     </div>`;
   }
-
-  const statusClass = ["pending","approved","rejected"].includes(status) ? status : "pending";
 
   return `
    <tr>
     <td>${escapeHtml(customer)}<br><small>${escapeHtml(booking.profile?.phone || "")}</small></td>
     <td>${escapeHtml(service)}</td>
-    <td>${Number(booking.quantity || 0)}</td>
+    <td>${escapeHtml(booking.quantity)}</td>
     <td>${money(amount)}</td>
-    <td><span class="status ${statusClass}">${escapeHtml(status.replace(/_/g," "))}</span></td>
+    <td><span class="status ${statusClass(status)}">${escapeHtml(status)}</span></td>
     <td>${actions}</td>
    </tr>`;
  }).join("");
 }
 
-function renderRecentBookings(rows) {
+function renderRecentBookings() {
  const body = byId("recentBookingsBody");
+ const rows = bookingsCache.slice(0,5);
 
  if (!rows.length) {
-  body.innerHTML = '<tr><td colspan="4" class="empty">No recent booking requests.</td></tr>';
+  setTableMessage("recentBookingsBody",4,"No recent booking requests.");
   return;
  }
 
  body.innerHTML = rows.map(booking => {
   const customer = booking.profile?.full_name || booking.profile?.username || "Customer";
   const service = booking.service?.name || "Service unavailable";
-  const amount = booking.total_amount ??
-   (Number(booking.quantity || 0) * Number(booking.unit_price || 0));
-  const status = String(booking.status || "pending").toLowerCase();
-  const statusClass = ["pending","approved","rejected"].includes(status) ? status : "pending";
+  const amount = booking.total_amount ?? Number(booking.quantity || 0) * Number(booking.unit_price || 0);
 
   return `
    <tr>
     <td>${escapeHtml(customer)}</td>
     <td>${escapeHtml(service)}</td>
     <td>${money(amount)}</td>
-    <td><span class="status ${statusClass}">${escapeHtml(status)}</span></td>
+    <td><span class="status ${statusClass(booking.status)}">${escapeHtml(booking.status)}</span></td>
    </tr>`;
  }).join("");
 }
 
-// DASHBOARD STATISTICS
-function updateStats(rows) {
- byId("totalBookings").textContent = rows.length;
+byId("bookingsTableBody").addEventListener("click", async event => {
+ const button = event.target.closest("[data-booking-action]");
+ if (!button) return;
 
- byId("pendingBookings").textContent = rows.filter(booking =>
-  String(booking.status).toLowerCase() === "pending"
- ).length;
+ const id = button.dataset.id;
+ const status = button.dataset.bookingAction;
+ await updateBookingStatus(id,status);
+});
 
- // Payment verification is not connected. Booking approval is not payment.
- byId("pendingPayments").textContent = "Not connected";
- byId("verifiedRevenue").textContent = "Not connected";
-}
+async function updateBookingStatus(id,status) {
+ if (!currentAdmin || !["approved","rejected"].includes(status)) return;
 
-// APPROVE OR REJECT BOOKINGS
-async function updateBookingStatus(id, status) {
- if (!currentAdmin) return;
-
- if (!["approved","rejected"].includes(status)) {
-  alert("Invalid booking status.");
-  return;
- }
-
- const confirmed = confirm(`Are you sure you want to mark this booking as ${status}?`);
+ const confirmed = confirm("Are you sure you want to mark this booking as " + status + "?");
  if (!confirmed) return;
 
  try {
   const { error } = await supabaseClient
    .from("bookings")
    .update({
-    status:status,
+    status,
     updated_at:new Date().toISOString()
    })
    .eq("id",id);
@@ -637,23 +653,326 @@ async function updateBookingStatus(id, status) {
   if (error) throw error;
 
   alert("Booking status updated successfully.");
-  await refreshDashboard();
-
+  await loadBookings();
  } catch (error) {
-  console.error("Booking update failed:", error);
+  console.error("Booking update failed:",error);
   alert("Could not update booking: " + error.message);
  }
+}
+
+async function loadPayments() {
+ if (!currentAdmin) return;
+
+ setTableMessage("paymentsTableBody",7,"Loading payment submissions...");
+
+ try {
+  const { data, error } = await supabaseClient
+   .from("payment_submissions")
+   .select("id,booking_id,customer_id,customer_email,mpesa_code,amount_paid,paid_at,status,admin_notes,created_at,reviewed_at")
+   .order("created_at",{ascending:false});
+
+  if (error) throw error;
+
+  const payments = data || [];
+  const bookingIds = payments.map(row => row.booking_id);
+  const customerIds = payments.map(row => row.customer_id);
+
+  const [bookings,profiles] = await Promise.all([
+   fetchRelatedRows("bookings","id,service_id,quantity,total_amount,unit_price,status",bookingIds),
+   fetchRelatedRows("profiles","id,full_name,username,phone",customerIds)
+  ]);
+
+  const serviceIds = bookings.map(row => row.service_id);
+  const services = await fetchRelatedRows("services","id,name",serviceIds);
+
+  const bookingMap = new Map(bookings.map(row => [row.id,row]));
+  const profileMap = new Map(profiles.map(row => [row.id,row]));
+  const serviceMap = new Map(services.map(row => [row.id,row]));
+
+  paymentsCache = payments.map(payment => {
+   const booking = bookingMap.get(payment.booking_id);
+   return {
+    ...payment,
+    booking,
+    profile:profileMap.get(payment.customer_id),
+    service:serviceMap.get(booking?.service_id)
+   };
+  });
+
+  renderPayments();
+  updateStats();
+
+ } catch (error) {
+  console.error("Could not load payments:",error);
+  setTableMessage("paymentsTableBody",7,"Could not load payments: " + error.message);
+ }
+}
+
+function renderPayments() {
+ const body = byId("paymentsTableBody");
+
+ if (!paymentsCache.length) {
+  setTableMessage("paymentsTableBody",7,"No customer payment submissions have been received.");
+  return;
+ }
+
+ body.innerHTML = paymentsCache.map(payment => {
+  const customer = payment.profile?.full_name || payment.profile?.username || "Customer";
+  const service = payment.service?.name || "Service unavailable";
+  const status = String(payment.status || "pending").toLowerCase();
+
+  let actions = '<span class="info-note">Reviewed</span>';
+
+  if (status === "pending") {
+   actions = `
+    <input class="note-input" id="note-${escapeHtml(payment.id)}" placeholder="Optional administrator note">
+    <div class="action-buttons">
+     <button class="success-btn" data-payment-action="approved" data-id="${escapeHtml(payment.id)}">Approve</button>
+     <button class="danger-btn" data-payment-action="rejected" data-id="${escapeHtml(payment.id)}">Reject</button>
+    </div>`;
+  }
+
+  return `
+   <tr>
+    <td>
+     ${escapeHtml(customer)}
+     <div class="receipt-details">${escapeHtml(payment.profile?.phone || "")}<br>${escapeHtml(payment.customer_email || "")}</div>
+    </td>
+    <td>
+     ${escapeHtml(service)}
+     <div class="receipt-details">Booking: ${escapeHtml(payment.booking_id)}</div>
+    </td>
+    <td><strong>${escapeHtml(payment.mpesa_code)}</strong></td>
+    <td>${money(payment.amount_paid)}</td>
+    <td>${formatDate(payment.paid_at)}</td>
+    <td><span class="status ${statusClass(status)}">${escapeHtml(status)}</span>
+     ${payment.admin_notes ? `<div class="receipt-details">${escapeHtml(payment.admin_notes)}</div>` : ""}
+    </td>
+    <td>${actions}</td>
+   </tr>`;
+ }).join("");
+}
+
+byId("paymentsTableBody").addEventListener("click", async event => {
+ const button = event.target.closest("[data-payment-action]");
+ if (!button) return;
+
+ await reviewPayment(button.dataset.id,button.dataset.paymentAction);
+});
+
+async function reviewPayment(paymentId,newStatus) {
+ if (!currentAdmin || !["approved","rejected"].includes(newStatus)) return;
+
+ const payment = paymentsCache.find(row => row.id === paymentId);
+ if (!payment || payment.status !== "pending") {
+  alert("This payment has already been reviewed or is unavailable.");
+  return;
+ }
+
+ const note = byId("note-" + paymentId)?.value.trim() || null;
+
+ const explanation = newStatus === "approved"
+  ? "Have you verified this M-Pesa transaction against your actual payment records?"
+  : "Are you sure you want to reject this payment submission?";
+
+ if (!confirm(explanation)) return;
+
+ try {
+  const { error } = await supabaseClient
+   .from("payment_submissions")
+   .update({
+    status:newStatus,
+    admin_notes:note,
+    reviewed_by:currentAdmin.id,
+    reviewed_at:new Date().toISOString()
+   })
+   .eq("id",paymentId)
+   .eq("status","pending");
+
+  if (error) throw error;
+
+  if (newStatus === "approved") {
+   const { error:bookingError } = await supabaseClient
+    .from("bookings")
+    .update({
+     status:"paid",
+     updated_at:new Date().toISOString()
+    })
+    .eq("id",payment.booking_id);
+
+   if (bookingError) {
+    alert("Payment was approved, but the booking status could not be updated: " + bookingError.message);
+   } else {
+    alert("Payment approved. The booking has been marked as paid. You can now issue the receipt.");
+   }
+  } else {
+   alert("Payment submission rejected.");
+  }
+
+  await Promise.all([loadPayments(),loadBookings()]);
+
+ } catch (error) {
+  console.error("Payment review failed:",error);
+  alert("Could not review payment: " + error.message);
+ }
+}
+
+async function loadReceipts() {
+ if (!currentAdmin) return;
+
+ setTableMessage("receiptsTableBody",6,"Loading receipts...");
+
+ try {
+  const { data,error } = await supabaseClient
+   .from("receipts")
+   .select("id,receipt_number,payment_submission_id,booking_id,customer_id,customer_name,customer_phone,customer_username,customer_email,mpesa_code,amount_paid,service_name,paid_at,issued_at,verification_token")
+   .order("issued_at",{ascending:false});
+
+  if (error) throw error;
+
+  receiptsCache = data || [];
+  renderReceipts();
+
+ } catch (error) {
+  console.error("Could not load receipts:",error);
+  setTableMessage("receiptsTableBody",6,"Could not load receipts: " + error.message);
+ }
+}
+
+function renderReceipts() {
+ const body = byId("receiptsTableBody");
+
+ if (!receiptsCache.length) {
+  setTableMessage("receiptsTableBody",6,"No receipts have been issued yet.");
+  return;
+ }
+
+ body.innerHTML = receiptsCache.map(receipt => `
+  <tr>
+   <td><strong>${escapeHtml(receipt.receipt_number)}</strong></td>
+   <td>${escapeHtml(receipt.customer_name)}<div class="receipt-details">${escapeHtml(receipt.customer_email)}</div></td>
+   <td>${escapeHtml(receipt.service_name)}</td>
+   <td>${money(receipt.amount_paid)}</td>
+   <td>${escapeHtml(receipt.mpesa_code)}</td>
+   <td>${formatDate(receipt.issued_at)}</td>
+  </tr>
+ `).join("");
+}
+
+async function issueReceipt(paymentId) {
+ if (!currentAdmin) return;
+
+ const payment = paymentsCache.find(row => row.id === paymentId);
+
+ if (!payment || payment.status !== "approved") {
+  alert("Only approved payments can receive receipts.");
+  return;
+ }
+
+ const existing = receiptsCache.find(row => row.payment_submission_id === paymentId);
+
+ if (existing) {
+  alert("A receipt has already been issued: " + existing.receipt_number);
+  return;
+ }
+
+ const booking = payment.booking;
+ const profile = payment.profile;
+ const service = payment.service;
+
+ if (!booking || !profile || !service) {
+  alert("Required customer, booking or service information is missing. Refresh the payment list and try again.");
+  return;
+ }
+
+ const customerName = profile.full_name || profile.username || payment.customer_email || "Customer";
+ const customerUsername = profile.username || payment.customer_email || "customer";
+
+ const confirmed = confirm(
+  "Issue an official receipt for this verified payment?\n\n" +
+  "Customer: " + customerName + "\n" +
+  "Service: " + service.name + "\n" +
+  "M-Pesa Code: " + payment.mpesa_code + "\n" +
+  "Amount: " + money(payment.amount_paid)
+ );
+
+ if (!confirmed) return;
+
+ try {
+  const { data,error } = await supabaseClient
+   .from("receipts")
+   .insert({
+    payment_submission_id:payment.id,
+    booking_id:payment.booking_id,
+    customer_id:payment.customer_id,
+    customer_name:customerName,
+    customer_phone:profile.phone || null,
+    customer_username:customerUsername,
+    customer_email:payment.customer_email || "",
+    mpesa_code:payment.mpesa_code,
+    amount_paid:payment.amount_paid,
+    service_name:service.name,
+    paid_at:payment.paid_at
+   })
+   .select("receipt_number")
+   .single();
+
+  if (error) throw error;
+
+  alert("Receipt issued successfully.\n\nReceipt number: " + data.receipt_number + "\n\nThe customer can now access it in My Receipts.");
+
+  await loadReceipts();
+  await loadPayments();
+
+ } catch (error) {
+  console.error("Receipt issuing failed:",error);
+
+  if (error.code === "23505") {
+   alert("A receipt already exists for this payment.");
+  } else {
+   alert("Could not issue receipt: " + error.message);
+  }
+ }
+}
+
+// Add receipt-issuing actions for approved payments.
+function addReceiptActionsToPaymentTable() {
+ const body = byId("paymentsTableBody");
+
+ body.querySelectorAll("tr").forEach((row,index) => {
+  const payment = paymentsCache[index];
+  if (!payment || payment.status !== "approved") return;
+
+  const actionCell = row.lastElementChild;
+  const alreadyIssued = receiptsCache.some(receipt =>
+   receipt.payment_submission_id === payment.id
+  );
+
+  if (alreadyIssued) {
+   actionCell.innerHTML = '<span class="status approved">Receipt issued</span>';
+  } else {
+   const button = document.createElement("button");
+   button.type = "button";
+   button.className = "primary-btn";
+   button.textContent = "Issue Receipt";
+   button.addEventListener("click",() => issueReceipt(payment.id));
+   actionCell.replaceChildren(button);
+  }
+}
+
+async function loadPaymentsAndReceipts() {
+ await Promise.all([loadReceipts(),loadPayments()]);
+ addReceiptActionsToPaymentTable();
 }
 
 // LOAD SERVICES
 async function loadServices() {
  if (!currentAdmin) return;
 
- const body = byId("servicesTableBody");
- body.innerHTML = '<tr><td colspan="4" class="empty">Loading services...</td></tr>';
+ setTableMessage("servicesTableBody",4,"Loading services...");
 
  try {
-  const { data, error } = await supabaseClient
+  const { data,error } = await supabaseClient
    .from("services")
    .select("id,name,unit_price,pricing_unit,active")
    .order("name");
@@ -663,49 +982,49 @@ async function loadServices() {
   const services = data || [];
 
   if (!services.length) {
-   body.innerHTML = '<tr><td colspan="4" class="empty">No services found.</td></tr>';
+   setTableMessage("servicesTableBody",4,"No services found.");
    return;
   }
 
-  body.innerHTML = services.map(service => `
+  byId("servicesTableBody").innerHTML = services.map(service => `
    <tr>
     <td>${escapeHtml(service.name)}</td>
     <td class="service-price">${money(service.unit_price)}</td>
-    <td>${escapeHtml(String(service.pricing_unit || "").replace(/_/g," "))}</td>
+    <td>${escapeHtml(service.pricing_unit)}</td>
     <td>${service.active ? "Active" : "Inactive"}</td>
    </tr>
   `).join("");
 
  } catch (error) {
-  console.error("Could not load services:", error);
-  body.innerHTML = `<tr><td colspan="4" class="empty">Could not load services: ${escapeHtml(error.message)}</td></tr>`;
+  console.error("Could not load services:",error);
+  setTableMessage("servicesTableBody",4,"Could not load services: " + error.message);
  }
 }
 
-// REFRESH DASHBOARD DATA
 async function refreshDashboard() {
  if (!currentAdmin) return;
- await Promise.all([loadBookings(),loadServices()]);
+
+ await loadBookings();
+ await loadServices();
+ await loadPaymentsAndReceipts();
 }
 
-// RESTORE SESSION ON PAGE LOAD
+// Restore administrator session
 (async function restoreAdminSession() {
  try {
-  const { data, error } = await supabaseClient.auth.getSession();
-
+  const { data,error } = await supabaseClient.auth.getSession();
   if (error) throw error;
 
   if (data.session) {
    await verifyAdminAndOpen(data.session);
   }
  } catch (error) {
-  console.error("Session restoration failed:", error);
-  showLogin("Could not restore your session: " + error.message, true);
+  console.error("Session restoration failed:",error);
+  showLogin("Could not restore your session: " + error.message,true);
  }
 })();
 
-// HANDLE SIGN OUT IN OTHER AUTH FLOWS
-supabaseClient.auth.onAuthStateChange((event) => {
+supabaseClient.auth.onAuthStateChange(event => {
  if (event === "SIGNED_OUT") {
   currentAdmin = null;
   byId("adminDashboard").style.display = "none";
