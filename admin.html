@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -159,7 +159,8 @@
         }
 
         .primary-btn:disabled,
-        .secondary-btn:disabled {
+        .secondary-btn:disabled,
+        .danger-btn:disabled {
             opacity: .5;
             cursor: not-allowed;
         }
@@ -527,6 +528,235 @@
             background: #174a80;
         }
 
+        /* CUSTOMER MESSAGING */
+
+        .messages-layout {
+            display: grid;
+            grid-template-columns: minmax(230px, 310px) minmax(0, 1fr);
+            gap: 18px;
+            min-height: 560px;
+        }
+
+        .conversation-panel,
+        .chat-panel {
+            background: #07162b;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            min-width: 0;
+        }
+
+        .conversation-header,
+        .chat-header {
+            padding: 17px;
+            border-bottom: 1px solid var(--border);
+            background: #0c203b;
+        }
+
+        .conversation-header h3,
+        .chat-header h3 {
+            font-size: 14px;
+        }
+
+        .conversation-header p,
+        .chat-header p {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .conversation-list {
+            max-height: 490px;
+            overflow-y: auto;
+        }
+
+        .conversation-item {
+            width: 100%;
+            display: block;
+            text-align: left;
+            border: none;
+            border-bottom: 1px solid var(--border);
+            background: transparent;
+            color: white;
+            padding: 15px;
+        }
+
+        .conversation-item:hover,
+        .conversation-item.active {
+            background: #123763;
+        }
+
+        .conversation-item strong {
+            display: block;
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .conversation-item small {
+            display: block;
+            color: var(--muted);
+            font-size: 10px;
+            margin-top: 5px;
+        }
+
+        .conversation-preview {
+            color: #c3d5e9;
+            font-size: 11px;
+            margin-top: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .conversation-empty {
+            color: var(--muted);
+            font-size: 12px;
+            text-align: center;
+            padding: 25px 15px;
+            line-height: 1.7;
+        }
+
+        .chat-panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 560px;
+        }
+
+        .chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            max-height: 430px;
+            min-height: 300px;
+        }
+
+        .chat-placeholder {
+            display: grid;
+            place-items: center;
+            min-height: 280px;
+            color: var(--muted);
+            font-size: 13px;
+            text-align: center;
+            line-height: 1.7;
+            padding: 20px;
+        }
+
+        .message-row {
+            display: flex;
+            margin-bottom: 16px;
+        }
+
+        .message-row.customer {
+            justify-content: flex-start;
+        }
+
+        .message-row.admin {
+            justify-content: flex-end;
+        }
+
+        .message-bubble {
+            max-width: 82%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 12px;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .message-row.customer .message-bubble {
+            background: #102746;
+            border: 1px solid #244568;
+            border-bottom-left-radius: 3px;
+        }
+
+        .message-row.admin .message-bubble {
+            background: #0d4782;
+            border: 1px solid #246bb0;
+            border-bottom-right-radius: 3px;
+        }
+
+        .message-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            color: #a9c3df;
+            font-size: 9px;
+            margin-bottom: 7px;
+        }
+
+        .message-attachment {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 9px 11px;
+            background: rgba(0,0,0,.18);
+            border: 1px solid rgba(255,255,255,.18);
+            border-radius: 8px;
+            color: #d9edff;
+            text-decoration: none;
+            font-size: 11px;
+            overflow-wrap: anywhere;
+        }
+
+        .message-attachment:hover {
+            background: rgba(0,0,0,.3);
+        }
+
+        .reply-area {
+            padding: 15px;
+            border-top: 1px solid var(--border);
+            background: #0c203b;
+        }
+
+        .reply-area textarea {
+            width: 100%;
+            min-height: 85px;
+            max-height: 180px;
+            resize: vertical;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: #061226;
+            color: white;
+            outline: none;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .reply-area textarea:focus {
+            border-color: var(--blue);
+        }
+
+        .reply-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .reply-status {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .message-count {
+            display: inline-block;
+            background: #123763;
+            color: var(--blue-light);
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 10px;
+            margin-left: 5px;
+        }
+
         footer {
             border-top: 1px solid var(--border);
             padding: 20px 0;
@@ -555,6 +785,20 @@
             .main {
                 margin-left: 190px;
                 padding: 20px;
+            }
+        }
+
+        @media(max-width: 800px) {
+            .messages-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .conversation-list {
+                max-height: 260px;
+            }
+
+            .chat-panel {
+                min-height: 500px;
             }
         }
 
@@ -593,6 +837,10 @@
 
             .login-card {
                 padding: 25px;
+            }
+
+            .message-bubble {
+                max-width: 94%;
             }
         }
     </style>
@@ -968,14 +1216,99 @@
         <section class="page-content" id="messages">
 
             <div class="section">
+
                 <div class="section-heading">
-                    <h2>Customer Messages</h2>
+                    <div>
+                        <h2>Customer Messages</h2>
+                        <p class="info-note">
+                            Read customer enquiries, view PDF submissions and reply directly.
+                        </p>
+                    </div>
+
+                    <button class="secondary-btn"
+                        id="refreshMessagesButton"
+                        onclick="loadMessages()">
+                        Refresh Messages
+                    </button>
                 </div>
 
-                <div class="empty">
-                    A dedicated customer messaging system has not yet
-                    been connected to the database.
+                <div class="messages-layout">
+
+                    <!-- CUSTOMER CONVERSATIONS -->
+
+                    <div class="conversation-panel">
+
+                        <div class="conversation-header">
+                            <h3>Conversations</h3>
+                            <p id="conversationCount">Loading conversations...</p>
+                        </div>
+
+                        <div class="conversation-list" id="conversationList">
+                            <div class="conversation-empty">
+                                Customer conversations will appear here.
+                            </div>
+                        </div>
+
+                    </div>
+
+
+                    <!-- SELECTED CONVERSATION -->
+
+                    <div class="chat-panel">
+
+                        <div class="chat-header">
+                            <div>
+                                <h3 id="chatCustomerName">Select a conversation</h3>
+                                <p id="chatCustomerDetails">
+                                    Choose a customer to view their messages.
+                                </p>
+                            </div>
+
+                            <span class="message-count" id="chatMessageCount">
+                                0 messages
+                            </span>
+                        </div>
+
+                        <div class="chat-messages" id="chatMessages">
+                            <div class="chat-placeholder">
+                                Select a customer from the conversations list
+                                to read and reply to their messages.
+                            </div>
+                        </div>
+
+                        <div class="reply-area">
+
+                            <textarea
+                                id="adminReplyText"
+                                placeholder="Write your reply to this customer..."
+                                disabled></textarea>
+
+                            <div class="reply-actions">
+                                <span class="reply-status" id="replyStatus">
+                                    Select a conversation to reply.
+                                </span>
+
+                                <button
+                                    class="primary-btn"
+                                    id="sendAdminReplyButton"
+                                    onclick="sendAdminReply()"
+                                    disabled>
+                                    Send Reply
+                                </button>
+                            </div>
+
+                        </div>
+
+                    </div>
+
                 </div>
+
+                <p class="info-note">
+                    PDF attachments are stored privately. Only the customer
+                    who uploaded a document and authorised administrators
+                    can access the files.
+                </p>
+
             </div>
 
         </section>
@@ -1011,6 +1344,8 @@ const SUPABASE_PUBLISHABLE_KEY =
 const STACK_HERO_PAYMENT_LINK =
     "https://stackhero.co.ke/pay/9bwbf7ljl8ft";
 
+const MESSAGE_BUCKET = "customer-message-pdfs";
+
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY
@@ -1020,6 +1355,10 @@ let currentAdmin = null;
 let bookingsCache = [];
 let paymentCache = [];
 let receiptCache = [];
+
+let messagesCache = [];
+let selectedCustomerId = null;
+let customerProfiles = new Map();
 
 
 /* =========================================================
@@ -1172,6 +1511,7 @@ function showPage(pageId, button) {
     if (pageId === "payments") loadPayments();
     if (pageId === "receipts") loadReceipts();
     if (pageId === "services") loadServices();
+    if (pageId === "messages") loadMessages();
 }
 
 
@@ -1229,6 +1569,9 @@ async function verifyAdminAndOpen(session) {
 
 function showLogin(message = "", isError = false) {
     currentAdmin = null;
+    selectedCustomerId = null;
+    messagesCache = [];
+    customerProfiles.clear();
 
     byId("adminDashboard").style.display = "none";
     byId("loginScreen").style.display = "flex";
@@ -2057,6 +2400,396 @@ async function loadServices() {
 
 
 /* =========================================================
+   CUSTOMER MESSAGING SYSTEM
+========================================================= */
+
+/*
+    The messages table uses:
+    id
+    customer_id
+    sender_id
+    sender_role
+    message_body
+    attachment_path
+    attachment_name
+    created_at
+
+    The customer PDF bucket is private.
+    We generate temporary signed URLs when displaying attachments.
+*/
+
+function getCustomerDisplayName(customerId) {
+    const profile = customerProfiles.get(customerId);
+
+    if (profile?.full_name) return profile.full_name;
+    if (profile?.username) return profile.username;
+
+    return "Customer";
+}
+
+function getCustomerDetails(customerId) {
+    const profile = customerProfiles.get(customerId);
+
+    const parts = [];
+
+    if (profile?.username) {
+        parts.push("@" + profile.username);
+    }
+
+    if (profile?.phone) {
+        parts.push(profile.phone);
+    }
+
+    return parts.length ? parts.join(" · ") : "MaestroPay customer";
+}
+
+function getLatestMessage(customerMessages) {
+    if (!customerMessages.length) return null;
+
+    return customerMessages[customerMessages.length - 1];
+}
+
+async function loadMessages() {
+    if (!currentAdmin) return;
+
+    const refreshButton = byId("refreshMessagesButton");
+
+    if (refreshButton) {
+        refreshButton.disabled = true;
+        refreshButton.textContent = "Refreshing...";
+    }
+
+    byId("conversationList").innerHTML = `
+        <div class="conversation-empty">
+            Loading customer conversations...
+        </div>
+    `;
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("messages")
+            .select("*")
+            .order("created_at", { ascending: true });
+
+        if (error) throw error;
+
+        messagesCache = data || [];
+
+        const customerIds = [
+            ...new Set(messagesCache.map(message => message.customer_id))
+        ];
+
+        customerProfiles.clear();
+
+        if (customerIds.length) {
+            const profiles = await fetchRelatedRows(
+                "profiles",
+                "id,full_name,username,phone",
+                customerIds
+            );
+
+            profiles.forEach(profile => {
+                customerProfiles.set(profile.id, profile);
+            });
+        }
+
+        renderConversationList();
+
+        if (
+            selectedCustomerId &&
+            messagesCache.some(
+                message => message.customer_id === selectedCustomerId
+            )
+        ) {
+            await openConversation(selectedCustomerId);
+        } else if (selectedCustomerId) {
+            selectedCustomerId = null;
+            resetChatPanel();
+        }
+
+    } catch (error) {
+        console.error("Messages loading failed:", error);
+
+        byId("conversationList").innerHTML = `
+            <div class="conversation-empty">
+                Could not load messages.<br><br>
+                ${escapeHtml(error.message)}
+            </div>
+        `;
+
+        byId("conversationCount").textContent = "Unable to load";
+
+    } finally {
+        if (refreshButton) {
+            refreshButton.disabled = false;
+            refreshButton.textContent = "Refresh Messages";
+        }
+    }
+}
+
+function groupMessagesByCustomer() {
+    const grouped = new Map();
+
+    messagesCache.forEach(message => {
+        if (!grouped.has(message.customer_id)) {
+            grouped.set(message.customer_id, []);
+        }
+
+        grouped.get(message.customer_id).push(message);
+    });
+
+    return grouped;
+}
+
+function renderConversationList() {
+    const container = byId("conversationList");
+    const grouped = groupMessagesByCustomer();
+
+    byId("conversationCount").textContent =
+        grouped.size + (grouped.size === 1 ? " conversation" : " conversations");
+
+    if (!grouped.size) {
+        container.innerHTML = `
+            <div class="conversation-empty">
+                No customer messages have been received yet.<br><br>
+                Messages sent from the customer dashboard will appear here.
+            </div>
+        `;
+        return;
+    }
+
+    const conversations = [...grouped.entries()].map(([customerId, messages]) => ({
+        customerId,
+        messages,
+        latest: getLatestMessage(messages)
+    })).sort((a, b) => {
+        return new Date(b.latest?.created_at || 0) -
+            new Date(a.latest?.created_at || 0);
+    });
+
+    container.innerHTML = conversations.map(conversation => {
+        const latest = conversation.latest;
+
+        const preview = latest?.attachment_name
+            ? "📎 PDF: " + latest.attachment_name
+            : (latest?.message_body || "Attachment");
+
+        const activeClass =
+            conversation.customerId === selectedCustomerId ? "active" : "";
+
+        return `
+            <button
+                type="button"
+                class="conversation-item ${activeClass}"
+                data-customer-id="${escapeHtml(conversation.customerId)}"
+                onclick="openConversation('${escapeHtml(conversation.customerId)}')">
+
+                <strong>${escapeHtml(getCustomerDisplayName(conversation.customerId))}</strong>
+
+                <small>${escapeHtml(formatDate(latest?.created_at))}</small>
+
+                <div class="conversation-preview">
+                    ${escapeHtml(preview)}
+                </div>
+
+            </button>
+        `;
+    }).join("");
+}
+
+function resetChatPanel() {
+    byId("chatCustomerName").textContent = "Select a conversation";
+    byId("chatCustomerDetails").textContent =
+        "Choose a customer to view their messages.";
+
+    byId("chatMessageCount").textContent = "0 messages";
+
+    byId("chatMessages").innerHTML = `
+        <div class="chat-placeholder">
+            Select a customer from the conversations list
+            to read and reply to their messages.
+        </div>
+    `;
+
+    byId("adminReplyText").value = "";
+    byId("adminReplyText").disabled = true;
+    byId("sendAdminReplyButton").disabled = true;
+
+    byId("replyStatus").textContent =
+        "Select a conversation to reply.";
+}
+
+async function openConversation(customerId) {
+    if (!currentAdmin) return;
+
+    selectedCustomerId = customerId;
+
+    renderConversationList();
+
+    const customerMessages = messagesCache.filter(
+        message => message.customer_id === customerId
+    );
+
+    byId("chatCustomerName").textContent =
+        getCustomerDisplayName(customerId);
+
+    byId("chatCustomerDetails").textContent =
+        getCustomerDetails(customerId);
+
+    byId("chatMessageCount").textContent =
+        customerMessages.length +
+        (customerMessages.length === 1 ? " message" : " messages");
+
+    byId("chatMessages").innerHTML = `
+        <div class="chat-placeholder">
+            Loading conversation...
+        </div>
+    `;
+
+    byId("adminReplyText").disabled = false;
+    byId("sendAdminReplyButton").disabled = false;
+
+    byId("replyStatus").textContent =
+        "Replying to " + getCustomerDisplayName(customerId);
+
+    const container = byId("chatMessages");
+
+    if (!customerMessages.length) {
+        container.innerHTML = `
+            <div class="chat-placeholder">
+                No messages in this conversation.
+            </div>
+        `;
+        return;
+    }
+
+    const renderedMessages = [];
+
+    for (const message of customerMessages) {
+        const isAdmin = message.sender_role === "admin";
+
+        let attachmentHtml = "";
+
+        if (message.attachment_path) {
+            try {
+                const { data, error } = await supabaseClient
+                    .storage
+                    .from(MESSAGE_BUCKET)
+                    .createSignedUrl(message.attachment_path, 300);
+
+                if (error) throw error;
+
+                if (data?.signedUrl) {
+                    attachmentHtml = `
+                        <a
+                            class="message-attachment"
+                            href="${escapeHtml(data.signedUrl)}"
+                            target="_blank"
+                            rel="noopener noreferrer">
+                            📎 ${escapeHtml(message.attachment_name || "Customer PDF")}
+                            — Open PDF
+                        </a>
+                    `;
+                } else {
+                    attachmentHtml = `
+                        <div class="message-attachment">
+                            PDF link unavailable.
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                console.error("PDF signed URL error:", error);
+
+                attachmentHtml = `
+                    <div class="message-attachment">
+                        Could not open PDF attachment.
+                    </div>
+                `;
+            }
+        }
+
+        renderedMessages.push(`
+            <div class="message-row ${isAdmin ? "admin" : "customer"}">
+                <div class="message-bubble">
+
+                    <div class="message-meta">
+                        <strong>${isAdmin ? "You (Admin)" : "Customer"}</strong>
+                        <span>${escapeHtml(formatDate(message.created_at))}</span>
+                    </div>
+
+                    ${message.message_body
+                        ? escapeHtml(message.message_body)
+                        : ""}
+
+                    ${attachmentHtml}
+
+                </div>
+            </div>
+        `);
+    }
+
+    container.innerHTML = renderedMessages.join("");
+
+    container.scrollTop = container.scrollHeight;
+}
+
+async function sendAdminReply() {
+    if (!currentAdmin || !selectedCustomerId) {
+        alert("Select a customer conversation first.");
+        return;
+    }
+
+    const messageBody = byId("adminReplyText").value.trim();
+
+    if (!messageBody) {
+        alert("Please type a reply before sending.");
+        return;
+    }
+
+    const button = byId("sendAdminReplyButton");
+
+    button.disabled = true;
+    button.textContent = "Sending...";
+
+    byId("replyStatus").textContent = "Sending your reply...";
+
+    try {
+        const { error } = await supabaseClient
+            .from("messages")
+            .insert({
+                customer_id: selectedCustomerId,
+                sender_id: currentAdmin.id,
+                sender_role: "admin",
+                message_body: messageBody,
+                attachment_path: null,
+                attachment_name: null
+            });
+
+        if (error) throw error;
+
+        byId("adminReplyText").value = "";
+
+        await loadMessages();
+
+        byId("replyStatus").textContent = "Reply sent successfully.";
+
+    } catch (error) {
+        console.error("Admin reply failed:", error);
+
+        byId("replyStatus").textContent =
+            "Could not send reply: " + error.message;
+
+        alert("Could not send reply: " + error.message);
+
+    } finally {
+        button.disabled = !selectedCustomerId;
+        button.textContent = "Send Reply";
+    }
+}
+
+
+/* =========================================================
    DASHBOARD STATISTICS
 ========================================================= */
 
@@ -2128,3 +2861,4 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 
 </body>
 </html>
+```
