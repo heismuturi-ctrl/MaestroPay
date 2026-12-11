@@ -263,29 +263,55 @@
                     <label for="customerName">Customer Full Name</label>
                     <input type="text" id="customerName" required>
                 </div>
+
                 <div class="field">
                     <label for="customerPhone">Phone Number</label>
                     <input type="tel" id="customerPhone" required>
                 </div>
+
+                <!-- NEW: INSTRUMENT SELECTION -->
+                <div class="field">
+                    <label for="customerInstrument">Select Your Instrument</label>
+                    <select id="customerInstrument" required>
+                        <option value="">Choose your instrument</option>
+                        <option value="Voice">Voice</option>
+                        <option value="Trumpet">Trumpet</option>
+                        <option value="Saxophone">Saxophone</option>
+                        <option value="Trombone">Trombone</option>
+                        <option value="Tuba">Tuba</option>
+                        <option value="Violin">Violin</option>
+                        <option value="Viola">Viola</option>
+                        <option value="Cello">Cello</option>
+                        <option value="Double Bass">Double Bass</option>
+                        <option value="Bassoon">Bassoon</option>
+                        <option value="Recorder">Recorder</option>
+                        <option value="Flute">Flute</option>
+                    </select>
+                </div>
+
                 <div class="field">
                     <label for="serviceSelect">Select Service</label>
                     <select id="serviceSelect" required>
                         <option value="">Loading services...</option>
                     </select>
                 </div>
+
                 <div class="field">
                     <label for="serviceQuantity">Quantity</label>
                     <input type="number" id="serviceQuantity" min="1" step="1" value="1" required>
                     <p class="notice">Quantity applies to services charged per piece. Session and service bookings are charged once.</p>
                 </div>
+
                 <div class="field">
                     <label for="bookingNotes">Additional Information</label>
                     <textarea id="bookingNotes" placeholder="Tell us about your booking..."></textarea>
                 </div>
+
                 <div class="total-box">
                     <span>Estimated Total</span>
                     <strong id="bookingTotal">KES 0.00</strong>
                 </div>
+
                 <button class="primary-btn" id="bookingButton" type="submit">Submit Booking Request</button>
                 <p id="bookingMessage" class="message" role="status" aria-live="polite"></p>
                 <p class="notice">Submitting a request does not mean payment has been made. Your booking must be reviewed before payment instructions are issued.</p>
@@ -539,7 +565,7 @@
 
         const { data, error } = await client
             .from("bookings")
-            .select("id, quantity, unit_price, total_amount, status, customer_notes, created_at, services(name, pricing_unit)")
+            .select("id, instrument, quantity, unit_price, total_amount, status, customer_notes, created_at, services(name, pricing_unit)")
             .eq("customer_id", currentUser.id)
             .order("created_at", { ascending: false });
 
@@ -580,7 +606,8 @@
             );
 
             details.textContent =
-                "Quantity: " + booking.quantity +
+                "Instrument: " + (booking.instrument || "Not specified") +
+                " | Quantity: " + booking.quantity +
                 " | Total: " + money(calculatedTotal) +
                 " | Submitted: " + date;
 
@@ -963,6 +990,10 @@
     $("serviceSelect").addEventListener("change", updateTotal);
     $("serviceQuantity").addEventListener("input", updateTotal);
 
+    // =====================================================
+    // BOOKING SUBMISSION WITH INSTRUMENT SELECTION
+    // =====================================================
+
     $("bookingForm").addEventListener("submit", async event => {
         event.preventDefault();
 
@@ -983,9 +1014,14 @@
         const total = unitPrice * quantity;
         const fullName = $("customerName").value.trim();
         const phone = $("customerPhone").value.trim();
+        const instrument = $("customerInstrument").value;
 
-        if (!fullName || !phone) {
-            showMessage($("bookingMessage"), "Please enter your full name and phone number.", "error");
+        if (!fullName || !phone || !instrument) {
+            showMessage(
+                $("bookingMessage"),
+                "Please enter your full name, phone number and select your instrument.",
+                "error"
+            );
             return;
         }
 
@@ -997,6 +1033,7 @@
         const confirmed = window.confirm(
             "Submit this booking request?\n\n" +
             "Service: " + service.name + "\n" +
+            "Instrument: " + instrument + "\n" +
             "Quantity: " + quantity + "\n" +
             "Estimated total: " + money(total) + "\n\n" +
             "Payment is not being made now."
@@ -1031,6 +1068,7 @@
                 .insert({
                     customer_id: currentUser.id,
                     service_id: service.id,
+                    instrument: instrument,
                     quantity: quantity,
                     unit_price: unitPrice,
                     status: "pending",
@@ -1046,6 +1084,7 @@
             );
 
             $("bookingNotes").value = "";
+            $("customerInstrument").value = "";
             await loadBookings();
 
         } catch (error) {
