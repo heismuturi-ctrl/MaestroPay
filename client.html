@@ -146,8 +146,27 @@
             white-space:pre-wrap; overflow-wrap:anywhere;
         }
         .attachment-link {
-            display:inline-block; margin-top:12px; color:#ff6688;
+            display:block; margin-top:12px; color:#ff6688;
             font-size:13px; text-decoration:underline; background:none; border:0;
+            text-align:left; overflow-wrap:anywhere;
+        }
+        .selected-files {
+            margin-top:12px; display:grid; gap:8px;
+        }
+        .selected-file {
+            display:flex; justify-content:space-between; align-items:center;
+            gap:10px; padding:11px 12px; background:var(--panel-light);
+            border:1px solid var(--border); border-radius:8px;
+        }
+        .selected-file-name {
+            font-size:12px; overflow-wrap:anywhere; line-height:1.5;
+        }
+        .remove-file {
+            flex-shrink:0; background:transparent; border:1px solid var(--red);
+            color:#ff6688; border-radius:6px; padding:6px 9px; font-size:11px;
+        }
+        .attachment-heading {
+            margin-top:14px; font-size:12px; font-weight:700; color:var(--muted);
         }
         .message-divider { border:0; border-top:1px solid var(--border); margin:24px 0; }
         footer {
@@ -269,7 +288,6 @@
                     <input type="tel" id="customerPhone" required>
                 </div>
 
-                <!-- NEW: INSTRUMENT SELECTION -->
                 <div class="field">
                     <label for="customerInstrument">Select Your Instrument</label>
                     <select id="customerInstrument" required>
@@ -328,11 +346,10 @@
             <div class="empty-state">Verified and approved payment receipts will appear here after payment integration is completed.</div>
         </div>
 
-        <!-- CUSTOMER MESSAGING -->
         <div class="section" id="customerMessagesSection">
             <h2>Messages to MaestroPay Admin</h2>
             <p class="notice" style="margin-top:-8px;margin-bottom:20px;">
-                Send enquiries, booking information or PDF documents directly to the MaestroPay administrator.
+                Send enquiries, booking information or multiple PDF documents directly to the MaestroPay administrator.
             </p>
 
             <form id="customerMessageForm">
@@ -342,9 +359,10 @@
                 </div>
 
                 <div class="field">
-                    <label for="customerMessagePdf">Attach PDF (optional)</label>
-                    <input type="file" id="customerMessagePdf" accept=".pdf,application/pdf">
-                    <p class="notice">PDF files only. Maximum file size: 10 MB.</p>
+                    <label for="customerMessagePdf">Attach PDF files (optional)</label>
+                    <input type="file" id="customerMessagePdf" accept=".pdf,application/pdf" multiple>
+                    <p class="notice">You can select multiple PDF files. Maximum size: 10 MB per PDF.</p>
+                    <div id="selectedPdfList" class="selected-files"></div>
                 </div>
 
                 <button class="primary-btn" id="sendCustomerMessageButton" type="submit">
@@ -628,8 +646,76 @@
     }
 
     // =====================================================
-    // CUSTOMER MESSAGING
+    // MULTIPLE PDF ATTACHMENTS
     // =====================================================
+
+    function getSelectedPdfFiles() {
+        return Array.from($("customerMessagePdf").files || []);
+    }
+
+    function updateSelectedPdfList() {
+        const container = $("selectedPdfList");
+        const files = getSelectedPdfFiles();
+
+        container.replaceChildren();
+
+        if (!files.length) return;
+
+        files.forEach((file, index) => {
+            const row = document.createElement("div");
+            row.className = "selected-file";
+
+            const name = document.createElement("span");
+            name.className = "selected-file-name";
+            name.textContent = file.name + " (" + (file.size / (1024 * 1024)).toFixed(2) + " MB)";
+
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "remove-file";
+            remove.textContent = "Remove";
+            remove.setAttribute("aria-label", "Remove " + file.name);
+
+            remove.addEventListener("click", () => {
+                const currentFiles = getSelectedPdfFiles();
+                const transfer = new DataTransfer();
+
+                currentFiles.forEach((currentFile, currentIndex) => {
+                    if (currentIndex !== index) {
+                        transfer.items.add(currentFile);
+                    }
+                });
+
+                $("customerMessagePdf").files = transfer.files;
+                updateSelectedPdfList();
+            });
+
+            row.append(name, remove);
+            container.appendChild(row);
+        });
+    }
+
+    $("customerMessagePdf").addEventListener("change", updateSelectedPdfList);
+
+    function validatePdfFiles(files) {
+        for (const file of files) {
+            const isPdf = file.type === "application/pdf" ||
+                file.name.toLowerCase().endsWith(".pdf");
+
+            if (!isPdf) {
+                return "Only PDF files are allowed. Please remove: " + file.name;
+            }
+
+            if (file.size > MAX_PDF_SIZE) {
+                return file.name + " is larger than 10 MB. Each PDF must be 10 MB or smaller.";
+            }
+
+            if (file.size === 0) {
+                return file.name + " is empty. Please choose another file.";
+            }
+        }
+
+        return null;
+    }
 
     function formatMessageDate(dateValue) {
         return new Date(dateValue).toLocaleString("en-KE", {
@@ -664,7 +750,20 @@
         }
     }
 
-    function renderCustomerMessages(messages) {
+    function addAttachmentButton(container, path, name) {
+        const attachment = document.createElement("button");
+        attachment.type = "button";
+        attachment.className = "attachment-link";
+        attachment.textContent = "Open PDF: " + (name || "Attached document");
+
+        attachment.addEventListener("click", () => {
+            openCustomerPdf(path, attachment);
+        });
+
+        container.appendChild(attachment);
+    }
+
+    function renderCustomerMessages(messages, attachmentsByMessage) {
         const history = $("customerMessageHistory");
         history.replaceChildren();
 
@@ -704,18 +803,30 @@
                 card.appendChild(body);
             }
 
-            if (message.attachment_path) {
-                const attachment = document.createElement("button");
-                attachment.type = "button";
-                attachment.className = "attachment-link";
-                attachment.textContent =
-                    "Open PDF: " + (message.attachment_name || "Attached document");
+            const attachments = attachmentsByMessage[message.id] || [];
 
-                attachment.addEventListener("click", () => {
-                    openCustomerPdf(message.attachment_path, attachment);
+            if (attachments.length) {
+                const label = document.createElement("p");
+                label.className = "attachment-heading";
+                label.textContent = "ATTACHED PDF FILES (" + attachments.length + ")";
+                card.appendChild(label);
+
+                attachments.forEach(attachment => {
+                    addAttachmentButton(
+                        card,
+                        attachment.file_path,
+                        attachment.file_name
+                    );
                 });
+            }
 
-                card.appendChild(attachment);
+            // Support messages created before the multiple-attachment update.
+            if (message.attachment_path) {
+                addAttachmentButton(
+                    card,
+                    message.attachment_path,
+                    message.attachment_name
+                );
             }
 
             history.appendChild(card);
@@ -737,7 +848,31 @@
 
             if (error) throw error;
 
-            renderCustomerMessages(data || []);
+            const messages = data || [];
+            const attachmentsByMessage = {};
+
+            if (messages.length) {
+                const messageIds = messages.map(message => message.id);
+
+                const { data: attachments, error: attachmentError } = await client
+                    .from("message_attachments")
+                    .select("id, message_id, file_path, file_name, created_at")
+                    .in("message_id", messageIds)
+                    .order("created_at", { ascending: true });
+
+                if (attachmentError) throw attachmentError;
+
+                (attachments || []).forEach(attachment => {
+                    if (!attachmentsByMessage[attachment.message_id]) {
+                        attachmentsByMessage[attachment.message_id] = [];
+                    }
+
+                    attachmentsByMessage[attachment.message_id].push(attachment);
+                });
+            }
+
+            renderCustomerMessages(messages, attachmentsByMessage);
+
         } catch (error) {
             console.error("Customer messages loading error:", error);
             history.textContent = "Could not load messages: " + error.message;
@@ -753,46 +888,50 @@
         }
 
         const messageBody = $("customerMessageText").value.trim();
-        const file = $("customerMessagePdf").files[0];
+        const files = getSelectedPdfFiles();
 
-        if (!messageBody && !file) {
+        if (!messageBody && !files.length) {
             showMessage(
                 $("customerMessageStatus"),
-                "Please write a message or attach a PDF before sending.",
+                "Please write a message or attach at least one PDF before sending.",
                 "error"
             );
             return;
         }
 
-        if (file) {
-            const isPdf = file.type === "application/pdf" ||
-                file.name.toLowerCase().endsWith(".pdf");
+        const validationError = validatePdfFiles(files);
 
-            if (!isPdf) {
-                showMessage($("customerMessageStatus"), "Only PDF files are allowed.", "error");
-                return;
-            }
-
-            if (file.size > MAX_PDF_SIZE) {
-                showMessage($("customerMessageStatus"), "Your PDF must be 10 MB or smaller.", "error");
-                return;
-            }
+        if (validationError) {
+            showMessage($("customerMessageStatus"), validationError, "error");
+            return;
         }
 
         const button = $("sendCustomerMessageButton");
-        setBusy(button, true, "Sending message...", "Send Message");
-        showMessage($("customerMessageStatus"), "Sending your message...");
+        setBusy(button, true, "Sending message and PDFs...", "Send Message");
+        showMessage($("customerMessageStatus"), "Preparing your message and attachments...");
 
-        let attachmentPath = null;
+        const uploadedPaths = [];
+        let insertedMessageId = null;
 
         try {
-            if (file) {
+            // Upload every selected PDF to the private Storage bucket.
+            const attachmentRows = [];
+
+            for (let index = 0; index < files.length; index++) {
+                const file = files[index];
+
+                showMessage(
+                    $("customerMessageStatus"),
+                    "Uploading PDF " + (index + 1) + " of " + files.length + ": " + file.name
+                );
+
                 const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
                 const uniqueId = window.crypto?.randomUUID
                     ? window.crypto.randomUUID()
                     : Date.now() + "-" + Math.random().toString(36).slice(2);
 
-                attachmentPath = currentUser.id + "/" + uniqueId + "-" + safeName;
+                const attachmentPath =
+                    currentUser.id + "/" + uniqueId + "-" + safeName;
 
                 const { error: uploadError } = await client.storage
                     .from(MESSAGE_BUCKET)
@@ -802,31 +941,56 @@
                     });
 
                 if (uploadError) throw uploadError;
+
+                uploadedPaths.push(attachmentPath);
+
+                attachmentRows.push({
+                    file_path: attachmentPath,
+                    file_name: file.name
+                });
             }
 
-            const { error: insertError } = await client
+            showMessage($("customerMessageStatus"), "Saving your message...");
+
+            const { data: insertedMessage, error: insertError } = await client
                 .from("messages")
                 .insert({
                     customer_id: currentUser.id,
                     sender_id: currentUser.id,
                     sender_role: "customer",
                     message_body: messageBody || null,
-                    attachment_path: attachmentPath,
-                    attachment_name: file ? file.name : null
-                });
+                    attachment_path: null,
+                    attachment_name: null
+                })
+                .select("id")
+                .single();
 
-            if (insertError) {
-                if (attachmentPath) {
-                    await client.storage.from(MESSAGE_BUCKET).remove([attachmentPath]);
-                }
-                throw insertError;
+            if (insertError) throw insertError;
+
+            insertedMessageId = insertedMessage.id;
+
+            // Link every uploaded PDF to the same message.
+            if (attachmentRows.length) {
+                const rowsToInsert = attachmentRows.map(attachment => ({
+                    message_id: insertedMessageId,
+                    file_path: attachment.file_path,
+                    file_name: attachment.file_name
+                }));
+
+                const { error: attachmentsError } = await client
+                    .from("message_attachments")
+                    .insert(rowsToInsert);
+
+                if (attachmentsError) throw attachmentsError;
             }
 
             $("customerMessageForm").reset();
+            updateSelectedPdfList();
 
             showMessage(
                 $("customerMessageStatus"),
-                "Your message has been sent successfully to the MaestroPay administrator.",
+                "Your message and " + files.length +
+                " PDF attachment(s) have been sent successfully to the MaestroPay administrator.",
                 "success"
             );
 
@@ -834,6 +998,30 @@
 
         } catch (error) {
             console.error("Sending customer message failed:", error);
+
+            // Remove uploaded files if saving the message or attachment records fails.
+            if (uploadedPaths.length) {
+                const { error: cleanupError } = await client.storage
+                    .from(MESSAGE_BUCKET)
+                    .remove(uploadedPaths);
+
+                if (cleanupError) {
+                    console.error("Attachment cleanup error:", cleanupError);
+                }
+            }
+
+            // Remove the incomplete message if its attachment records failed.
+            if (insertedMessageId) {
+                const { error: deleteError } = await client
+                    .from("messages")
+                    .delete()
+                    .eq("id", insertedMessageId)
+                    .eq("customer_id", currentUser.id);
+
+                if (deleteError) {
+                    console.error("Incomplete message cleanup error:", deleteError);
+                }
+            }
 
             showMessage(
                 $("customerMessageStatus"),
@@ -1059,10 +1247,6 @@
             currentProfile.full_name = fullName;
             currentProfile.phone = phone;
 
-            /*
-             * total_amount is generated by the database.
-             * Do not include it in this INSERT.
-             */
             const { error } = await client
                 .from("bookings")
                 .insert({
@@ -1114,6 +1298,7 @@
         $("loginForm").reset();
         $("bookingForm").reset();
         $("customerMessageForm").reset();
+        $("selectedPdfList").replaceChildren();
         $("customerMessageHistory").replaceChildren();
         showLogin();
     });
@@ -1140,6 +1325,7 @@
             $("dashboard").style.display = "none";
             $("authArea").classList.remove("hidden");
             $("customerMessageHistory").replaceChildren();
+            $("selectedPdfList").replaceChildren();
         }
     });
 
