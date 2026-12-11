@@ -1,0 +1,728 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaestroPay | Customer Portal</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        :root {
+            --background: #090909;
+            --panel: #151515;
+            --panel-light: #1e1e1e;
+            --red: #d40032;
+            --red-dark: #970020;
+            --white: #ffffff;
+            --muted: #a1a1a1;
+            --border: #303030;
+        }
+
+        body {
+            background: var(--background);
+            color: var(--white);
+            min-height: 100vh;
+        }
+
+        button, input, select, textarea {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .topbar {
+            min-height: 76px;
+            background: #111;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 6%;
+            gap: 15px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 43px;
+            height: 43px;
+            background: var(--red);
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-size: 27px;
+        }
+
+        .brand h2 {
+            font-size: 21px;
+            font-weight: 800;
+        }
+
+        .brand span {
+            color: var(--red);
+        }
+
+        .portal-label {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .page {
+            width: min(1150px, 90%);
+            margin: 35px auto;
+        }
+
+        .welcome {
+            margin-bottom: 28px;
+        }
+
+        .welcome small {
+            color: var(--red);
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .welcome h1 {
+            font-size: clamp(27px, 4vw, 38px);
+            margin: 10px 0;
+        }
+
+        .welcome p {
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .auth-card {
+            max-width: 490px;
+            margin: 35px auto;
+            padding: 30px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 17px;
+            box-shadow: 0 15px 45px rgba(0,0,0,.3);
+        }
+
+        .auth-card h2 {
+            font-size: 25px;
+            margin-bottom: 8px;
+        }
+
+        .subtext {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 24px;
+            background: #0b0b0b;
+            padding: 5px;
+            border-radius: 10px;
+        }
+
+        .tab {
+            background: transparent;
+            color: var(--muted);
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+
+        .tab.active {
+            background: var(--red);
+            color: white;
+        }
+
+        .field {
+            margin-bottom: 17px;
+        }
+
+        .field label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .field input,
+        .field select,
+        .field textarea {
+            width: 100%;
+            padding: 13px 14px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: #0c0c0c;
+            color: white;
+            outline: none;
+        }
+
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            border-color: var(--red);
+        }
+
+        .field textarea {
+            resize: vertical;
+            min-height: 90px;
+        }
+
+        .primary-btn {
+            width: 100%;
+            border: none;
+            padding: 14px;
+            border-radius: 9px;
+            background: var(--red);
+            color: white;
+            font-weight: 800;
+            transition: .2s;
+        }
+
+        .primary-btn:hover {
+            background: var(--red-dark);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .dashboard {
+            display: none;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .logout-btn {
+            border: 1px solid var(--red);
+            background: transparent;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 8px;
+        }
+
+        .logout-btn:hover {
+            background: var(--red);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 17px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 22px;
+        }
+
+        .stat-card small {
+            color: var(--muted);
+        }
+
+        .stat-card h2 {
+            margin-top: 12px;
+            font-size: 27px;
+        }
+
+        .section {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .section h2 {
+            font-size: 20px;
+            margin-bottom: 18px;
+        }
+
+        .services {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 13px;
+            margin-bottom: 24px;
+        }
+
+        .service {
+            background: var(--panel-light);
+            border: 1px solid var(--border);
+            padding: 17px;
+            border-radius: 11px;
+        }
+
+        .service h3 {
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .service strong {
+            color: var(--red);
+            font-size: 17px;
+        }
+
+        .service small {
+            color: var(--muted);
+        }
+
+        .total-box {
+            background: #25000b;
+            border: 1px solid #65001d;
+            padding: 17px;
+            border-radius: 10px;
+            margin: 15px 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .total-box strong {
+            font-size: 21px;
+            color: white;
+        }
+
+        .notice {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+            margin-top: 15px;
+        }
+
+        .empty-state {
+            padding: 25px;
+            text-align: center;
+            color: var(--muted);
+            border: 1px dashed var(--border);
+            border-radius: 10px;
+        }
+
+        footer {
+            text-align: center;
+            border-top: 1px solid var(--border);
+            padding: 25px 15px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.8;
+            margin-top: 50px;
+        }
+
+        footer strong {
+            color: var(--red);
+        }
+
+        @media(max-width: 700px) {
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .services {
+                grid-template-columns: 1fr;
+            }
+
+            .auth-card {
+                padding: 22px;
+            }
+
+            .section {
+                padding: 18px;
+            }
+
+            .portal-label {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-icon">𝄞</div>
+        <h2>Maestro<span>Pay</span></h2>
+    </div>
+    <div class="portal-label">CUSTOMER PORTAL</div>
+</header>
+
+<main class="page">
+
+    <!-- AUTHENTICATION AREA -->
+    <div id="authArea">
+
+        <div class="welcome">
+            <small>WELCOME TO MAESTROPAY</small>
+            <h1>Your music journey starts here.</h1>
+            <p>
+                Access professional piano and choral services,
+                submit booking requests and manage your payments.
+            </p>
+        </div>
+
+        <div class="auth-card">
+            <h2 id="authTitle">Welcome Back</h2>
+            <p class="subtext" id="authDescription">
+                Sign in to access your MaestroPay customer account.
+            </p>
+
+            <div class="tabs">
+                <button class="tab active" id="loginTab" type="button"
+                    onclick="showLogin()">Login</button>
+                <button class="tab" id="signupTab" type="button"
+                    onclick="showSignup()">Create Account</button>
+            </div>
+
+            <form id="loginForm">
+                <div class="field">
+                    <label>Email Address</label>
+                    <input type="email" id="loginEmail"
+                        placeholder="Enter your registered email" required>
+                </div>
+
+                <div class="field">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword"
+                        placeholder="Enter your password" required>
+                </div>
+
+                <button class="primary-btn" type="submit">
+                    Sign In
+                </button>
+            </form>
+
+            <form id="signupForm" class="hidden">
+                <div class="field">
+                    <label>Full Name</label>
+                    <input type="text" id="signupName"
+                        placeholder="Enter your full name" required>
+                </div>
+
+                <div class="field">
+                    <label>Username</label>
+                    <input type="text" id="signupUsername"
+                        placeholder="Choose a username" required>
+                </div>
+
+                <div class="field">
+                    <label>Email Address</label>
+                    <input type="email" id="signupEmail"
+                        placeholder="Enter your active email" required>
+                </div>
+
+                <div class="field">
+                    <label>Phone / WhatsApp Number</label>
+                    <input type="tel" id="signupPhone"
+                        placeholder="e.g. 07XXXXXXXX" required>
+                </div>
+
+                <div class="field">
+                    <label>Password</label>
+                    <input type="password" id="signupPassword"
+                        placeholder="Create a strong password"
+                        minlength="8" required>
+                </div>
+
+                <p class="notice">
+                    Your password must contain at least 8 characters,
+                    one uppercase letter, one number and one special character.
+                </p>
+
+                <button class="primary-btn" type="submit">
+                    Create My Account
+                </button>
+            </form>
+
+            <p class="notice">
+                Your customer account is separate from the administrator portal.
+            </p>
+        </div>
+    </div>
+
+    <!-- CUSTOMER DASHBOARD -->
+    <div id="dashboard" class="dashboard">
+
+        <div class="dashboard-header">
+            <div>
+                <small style="color:var(--red);font-weight:700;">
+                    CUSTOMER DASHBOARD
+                </small>
+                <h1 id="customerWelcome">Welcome!</h1>
+                <p class="subtext">
+                    Manage your services and booking requests.
+                </p>
+            </div>
+
+            <button class="logout-btn" onclick="logout()">
+                Sign Out
+            </button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <small>My Bookings</small>
+                <h2 id="bookingCount">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <small>Pending Requests</small>
+                <h2 id="pendingCount">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <small>Confirmed Payments</small>
+                <h2 id="paidCount">0</h2>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Our Music Services</h2>
+
+            <div class="services">
+                <div class="service">
+                    <h3>Student Exam Accompaniments</h3>
+                    <strong>KES 150</strong>
+                    <small> / piece</small>
+                </div>
+
+                <div class="service">
+                    <h3>Large-Scale Choral Accompaniments</h3>
+                    <strong>KES 3,000</strong>
+                    <small> / piece</small>
+                </div>
+
+                <div class="service">
+                    <h3>Church Mass Accompaniments</h3>
+                    <strong>KES 3,500</strong>
+                    <small> / session</small>
+                </div>
+
+                <div class="service">
+                    <h3>Choir SATB / TTBB / SSA Training</h3>
+                    <strong>KES 5,000</strong>
+                    <small> / service</small>
+                </div>
+
+                <div class="service">
+                    <h3>Piano Lessons</h3>
+                    <strong>KES 5,000</strong>
+                    <small> / service</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Request a Service</h2>
+
+            <form id="bookingForm">
+
+                <div class="field">
+                    <label>Customer Full Name</label>
+                    <input type="text" id="customerName" required>
+                </div>
+
+                <div class="field">
+                    <label>Phone Number</label>
+                    <input type="tel" id="customerPhone" required>
+                </div>
+
+                <div class="field">
+                    <label>Select Service</label>
+                    <select id="serviceSelect" required>
+                        <option value="">Choose a service</option>
+                        <option value="student">Student Exam Accompaniments</option>
+                        <option value="choral">Large-Scale Choral Accompaniments</option>
+                        <option value="mass">Church Mass Accompaniments</option>
+                        <option value="training">Choir SATB / TTBB / SSA Training</option>
+                        <option value="lessons">Piano Lessons</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Quantity</label>
+                    <input type="number" id="serviceQuantity"
+                        min="1" value="1" required>
+                    <p class="notice">
+                        Quantity applies to pieces for student and large-scale
+                        choral accompaniments. Other services are charged per
+                        session or service.
+                    </p>
+                </div>
+
+                <div class="field">
+                    <label>Additional Information</label>
+                    <textarea id="bookingNotes"
+                        placeholder="Tell us about your booking..."></textarea>
+                </div>
+
+                <div class="total-box">
+                    <span>Estimated Total</span>
+                    <strong id="bookingTotal">KES 0.00</strong>
+                </div>
+
+                <button class="primary-btn" type="submit">
+                    Submit Booking Request
+                </button>
+
+                <p class="notice">
+                    Submitting a request does not mean payment has been made.
+                    Your booking must be reviewed before payment instructions
+                    are issued.
+                </p>
+            </form>
+        </div>
+
+        <div class="section">
+            <h2>My Bookings</h2>
+            <div class="empty-state" id="bookingEmpty">
+                Your booking history will appear here after your account
+                is connected to MaestroPay.
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>My Receipts</h2>
+            <div class="empty-state">
+                Verified and approved payment receipts will appear here.
+            </div>
+        </div>
+
+    </div>
+
+</main>
+
+<footer>
+    <strong>MaestroPay Music Company</strong><br>
+    Professional Piano & Choral Services<br>
+    Service by Joseph Muturi<br>
+    Credits to MaestroPay<br>
+    &copy; 2026 MaestroPay Music Company. All rights reserved.
+</footer>
+
+<script>
+    const services = {
+        student: { price: 150, perPiece: true },
+        choral: { price: 3000, perPiece: true },
+        mass: { price: 3500, perPiece: false },
+        training: { price: 5000, perPiece: false },
+        lessons: { price: 5000, perPiece: false }
+    };
+
+    function showLogin() {
+        document.getElementById("loginForm").classList.remove("hidden");
+        document.getElementById("signupForm").classList.add("hidden");
+
+        document.getElementById("loginTab").classList.add("active");
+        document.getElementById("signupTab").classList.remove("active");
+
+        document.getElementById("authTitle").textContent = "Welcome Back";
+        document.getElementById("authDescription").textContent =
+            "Sign in to access your MaestroPay customer account.";
+    }
+
+    function showSignup() {
+        document.getElementById("signupForm").classList.remove("hidden");
+        document.getElementById("loginForm").classList.add("hidden");
+
+        document.getElementById("signupTab").classList.add("active");
+        document.getElementById("loginTab").classList.remove("active");
+
+        document.getElementById("authTitle").textContent = "Create Your Account";
+        document.getElementById("authDescription").textContent =
+            "Register to book and manage your music services.";
+    }
+
+    function updateTotal() {
+        const serviceKey = document.getElementById("serviceSelect").value;
+        const quantity = Math.max(
+            1,
+            Number(document.getElementById("serviceQuantity").value) || 1
+        );
+
+        const selected = services[serviceKey];
+
+        if (!selected) {
+            document.getElementById("bookingTotal").textContent = "KES 0.00";
+            return;
+        }
+
+        const total = selected.price * (selected.perPiece ? quantity : 1);
+
+        document.getElementById("bookingTotal").textContent =
+            "KES " + total.toLocaleString("en-KE", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+    }
+
+    document.getElementById("serviceSelect")
+        .addEventListener("change", updateTotal);
+
+    document.getElementById("serviceQuantity")
+        .addEventListener("input", updateTotal);
+
+    document.getElementById("signupForm").addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const password = document.getElementById("signupPassword").value;
+
+        const strongPassword =
+            /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+
+        if (!strongPassword.test(password)) {
+            alert("Password must contain at least 8 characters, one uppercase letter, one number and one special character.");
+            return;
+        }
+
+        alert("The registration interface is ready. Supabase account registration will be connected in our next step.");
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", function(event) {
+        event.preventDefault();
+        alert("The login interface is ready. Supabase authentication will be connected in our next step.");
+    });
+
+    document.getElementById("bookingForm").addEventListener("submit", function(event) {
+        event.preventDefault();
+        alert("The booking form is ready. We will connect it to the Supabase bookings table before accepting real requests.");
+    });
+
+    function logout() {
+        document.getElementById("dashboard").style.display = "none";
+        document.getElementById("authArea").classList.remove("hidden");
+        showLogin();
+    }
+</script>
+
+</body>
+</html>
