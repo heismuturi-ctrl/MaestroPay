@@ -10,121 +10,428 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <style>
         * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',sans-serif; }
+
         :root {
-            --background:#090909; --panel:#151515; --panel-light:#1e1e1e;
-            --red:#d40032; --red-dark:#970020; --white:#fff;
-            --muted:#a1a1a1; --border:#303030;
+            --background:#090909;
+            --panel:#151515;
+            --panel-light:#1e1e1e;
+            --red:#d40032;
+            --red-dark:#970020;
+            --white:#fff;
+            --muted:#a1a1a1;
+            --border:#303030;
+            --green:#36c77b;
+            --yellow:#e6b84b;
         }
+
         body { background:var(--background); color:var(--white); min-height:100vh; }
         button,input,select,textarea { font:inherit; }
         button { cursor:pointer; }
+
         .topbar {
-            min-height:76px; background:#111; border-bottom:1px solid var(--border);
-            display:flex; justify-content:space-between; align-items:center;
-            padding:15px 6%; gap:15px;
+            min-height:76px;
+            background:#111;
+            border-bottom:1px solid var(--border);
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            padding:15px 6%;
+            gap:15px;
         }
+
         .brand { display:flex; align-items:center; gap:12px; }
         .brand-icon {
-            width:43px; height:43px; background:var(--red); border-radius:12px;
-            display:grid; place-items:center; font-size:27px;
+            width:43px;
+            height:43px;
+            background:var(--red);
+            border-radius:12px;
+            display:grid;
+            place-items:center;
+            font-size:27px;
         }
+
         .brand h2 { font-size:21px; font-weight:800; }
         .brand span { color:var(--red); }
         .portal-label { color:var(--muted); font-size:13px; }
+
         .page { width:min(1150px,90%); margin:35px auto; }
+
         .welcome { margin-bottom:28px; }
         .welcome small { color:var(--red); font-weight:700; letter-spacing:2px; }
         .welcome h1 { font-size:clamp(27px,4vw,38px); margin:10px 0; }
         .welcome p { color:var(--muted); line-height:1.7; }
+
         .auth-card {
-            max-width:490px; margin:35px auto; padding:30px;
-            background:var(--panel); border:1px solid var(--border);
-            border-radius:17px; box-shadow:0 15px 45px rgba(0,0,0,.3);
+            max-width:490px;
+            margin:35px auto;
+            padding:30px;
+            background:var(--panel);
+            border:1px solid var(--border);
+            border-radius:17px;
+            box-shadow:0 15px 45px rgba(0,0,0,.3);
         }
+
         .auth-card h2 { font-size:25px; margin-bottom:8px; }
         .subtext { color:var(--muted); font-size:13px; line-height:1.6; margin-bottom:24px; }
+
         .tabs {
-            display:grid; grid-template-columns:1fr 1fr; gap:8px;
-            margin-bottom:24px; background:#0b0b0b; padding:5px; border-radius:10px;
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:8px;
+            margin-bottom:24px;
+            background:#0b0b0b;
+            padding:5px;
+            border-radius:10px;
         }
+
         .tab {
-            background:transparent; color:var(--muted); border:none;
-            padding:12px; border-radius:8px; font-weight:700;
+            background:transparent;
+            color:var(--muted);
+            border:none;
+            padding:12px;
+            border-radius:8px;
+            font-weight:700;
         }
+
         .tab.active { background:var(--red); color:white; }
+
         .field { margin-bottom:17px; }
-        .field label { display:block; margin-bottom:8px; font-size:13px; font-weight:600; }
+
+        .field label {
+            display:block;
+            margin-bottom:8px;
+            font-size:13px;
+            font-weight:600;
+        }
+
         .field input,.field select,.field textarea {
-            width:100%; padding:13px 14px; border-radius:9px;
-            border:1px solid var(--border); background:#0c0c0c;
-            color:white; outline:none;
+            width:100%;
+            padding:13px 14px;
+            border-radius:9px;
+            border:1px solid var(--border);
+            background:#0c0c0c;
+            color:white;
+            outline:none;
         }
-        .field input:focus,.field select:focus,.field textarea:focus { border-color:var(--red); }
+
+        .field input:focus,.field select:focus,.field textarea:focus {
+            border-color:var(--red);
+        }
+
         .field textarea { resize:vertical; min-height:90px; }
+
         .primary-btn {
-            width:100%; border:none; padding:14px; border-radius:9px;
-            background:var(--red); color:white; font-weight:800; transition:.2s;
+            width:100%;
+            border:none;
+            padding:14px;
+            border-radius:9px;
+            background:var(--red);
+            color:white;
+            font-weight:800;
+            transition:.2s;
         }
+
         .primary-btn:hover { background:var(--red-dark); }
         .primary-btn:disabled { opacity:.6; cursor:not-allowed; }
+
         .hidden { display:none !important; }
         .dashboard { display:none; }
+
         .dashboard-header {
-            display:flex; justify-content:space-between; align-items:center;
-            gap:15px; margin-bottom:25px; flex-wrap:wrap;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            gap:15px;
+            margin-bottom:25px;
+            flex-wrap:wrap;
         }
+
         .logout-btn {
-            border:1px solid var(--red); background:transparent; color:white;
-            padding:10px 18px; border-radius:8px;
+            border:1px solid var(--red);
+            background:transparent;
+            color:white;
+            padding:10px 18px;
+            border-radius:8px;
         }
+
         .logout-btn:hover { background:var(--red); }
-        .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:17px; margin-bottom:28px; }
-        .stat-card,.section {
-            background:var(--panel); border:1px solid var(--border); border-radius:13px;
+
+        .stats {
+            display:grid;
+            grid-template-columns:repeat(3,1fr);
+            gap:17px;
+            margin-bottom:28px;
         }
+
+        .stat-card,.section {
+            background:var(--panel);
+            border:1px solid var(--border);
+            border-radius:13px;
+        }
+
         .stat-card { padding:22px; }
         .stat-card small { color:var(--muted); }
         .stat-card h2 { margin-top:12px; font-size:27px; }
+
         .section { padding:25px; margin-bottom:25px; }
         .section h2 { font-size:20px; margin-bottom:18px; }
-        .services { display:grid; grid-template-columns:repeat(2,1fr); gap:13px; margin-bottom:24px; }
-        .service {
-            background:var(--panel-light); border:1px solid var(--border);
-            padding:17px; border-radius:11px;
+
+        .services {
+            display:grid;
+            grid-template-columns:repeat(2,1fr);
+            gap:13px;
+            margin-bottom:24px;
         }
+
+        .service {
+            background:var(--panel-light);
+            border:1px solid var(--border);
+            padding:17px;
+            border-radius:11px;
+        }
+
         .service h3 { font-size:14px; margin-bottom:10px; }
         .service strong { color:var(--red); font-size:17px; }
         .service small { color:var(--muted); }
+
         .total-box {
-            background:#25000b; border:1px solid #65001d; padding:17px;
-            border-radius:10px; margin:15px 0 20px; display:flex;
-            justify-content:space-between; align-items:center; gap:10px;
+            background:#25000b;
+            border:1px solid #65001d;
+            padding:17px;
+            border-radius:10px;
+            margin:15px 0 20px;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            gap:10px;
         }
+
         .total-box strong { font-size:21px; color:white; }
-        .notice { color:var(--muted); font-size:12px; line-height:1.7; margin-top:15px; }
+
+        .notice {
+            color:var(--muted);
+            font-size:12px;
+            line-height:1.7;
+            margin-top:15px;
+        }
+
         .empty-state {
-            padding:25px; text-align:center; color:var(--muted);
-            border:1px dashed var(--border); border-radius:10px;
+            padding:25px;
+            text-align:center;
+            color:var(--muted);
+            border:1px dashed var(--border);
+            border-radius:10px;
         }
+
         .booking-item {
-            background:var(--panel-light); border:1px solid var(--border);
-            padding:17px; border-radius:10px; margin-bottom:12px;
+            background:var(--panel-light);
+            border:1px solid var(--border);
+            padding:18px;
+            border-radius:10px;
+            margin-bottom:14px;
         }
+
         .booking-item h3 { margin-bottom:8px; font-size:15px; }
         .booking-item p { color:var(--muted); font-size:13px; line-height:1.8; }
-        .status { color:#ff6688; font-weight:700; text-transform:capitalize; }
-        .message { font-size:13px; line-height:1.6; margin:14px 0; overflow-wrap:anywhere; }
+
+        .status {
+            color:#ff6688;
+            font-weight:700;
+            text-transform:capitalize;
+        }
+
+        .status.approved { color:var(--green); }
+        .status.paid { color:var(--green); }
+        .status.rejected { color:#ff6688; }
+        .status.pending { color:var(--yellow); }
+
+        .message {
+            font-size:13px;
+            line-height:1.6;
+            margin:14px 0;
+            overflow-wrap:anywhere;
+        }
+
         .message.error { color:#ff718b; }
         .message.success { color:#71d99a; }
-        .link-btn { color:#ff6688; background:none; border:0; text-decoration:underline; margin-top:15px; font-size:13px; }
-        footer {
-            text-align:center; border-top:1px solid var(--border); padding:25px 15px;
-            color:var(--muted); font-size:12px; line-height:1.8; margin-top:50px;
+
+        .link-btn {
+            color:#ff6688;
+            background:none;
+            border:0;
+            text-decoration:underline;
+            margin-top:15px;
+            font-size:13px;
         }
+
+        .payment-panel {
+            margin-top:17px;
+            padding:17px;
+            border:1px solid #65001d;
+            border-radius:10px;
+            background:#190009;
+        }
+
+        .payment-panel h4 { margin-bottom:10px; font-size:15px; }
+        .payment-panel p {
+            color:#d0d0d0;
+            font-size:13px;
+            line-height:1.7;
+            margin-bottom:12px;
+        }
+
+        .payment-link {
+            display:inline-block;
+            background:var(--red);
+            color:white;
+            text-decoration:none;
+            padding:12px 20px;
+            border-radius:8px;
+            font-size:13px;
+            font-weight:800;
+            margin:8px 0 15px;
+        }
+
+        .payment-link:hover { background:var(--red-dark); }
+
+        .payment-status {
+            display:inline-block;
+            padding:6px 10px;
+            border-radius:20px;
+            font-size:11px;
+            font-weight:800;
+            text-transform:uppercase;
+            background:#302600;
+            color:#f2c85c;
+            margin:8px 0;
+        }
+
+        .payment-status.approved { background:#06351e; color:#71d99a; }
+        .payment-status.rejected { background:#410014; color:#ff718b; }
+
+        .receipt-card {
+            background:var(--panel-light);
+            border:1px solid var(--border);
+            border-radius:10px;
+            padding:18px;
+            margin-bottom:13px;
+        }
+
+        .receipt-card h3 { font-size:15px; margin-bottom:9px; }
+        .receipt-card p { color:var(--muted); font-size:13px; line-height:1.8; }
+
+        .download-actions {
+            display:flex;
+            flex-wrap:wrap;
+            gap:10px;
+            margin-top:14px;
+        }
+
+        .download-btn {
+            background:transparent;
+            border:1px solid var(--red);
+            color:white;
+            border-radius:8px;
+            padding:10px 14px;
+            font-size:12px;
+            font-weight:700;
+        }
+
+        .download-btn:hover { background:var(--red); }
+        .download-btn:disabled { opacity:.5; cursor:not-allowed; }
+
+        footer {
+            text-align:center;
+            border-top:1px solid var(--border);
+            padding:25px 15px;
+            color:var(--muted);
+            font-size:12px;
+            line-height:1.8;
+            margin-top:50px;
+        }
+
         footer strong { color:var(--red); }
+
+        /* Receipt design used when downloading JPG or PDF */
+        #receiptCapture {
+            position:fixed;
+            left:-12000px;
+            top:0;
+            width:800px;
+            background:#fff;
+            color:#171717;
+            padding:42px;
+            z-index:-1;
+        }
+
+        .receipt-paper {
+            border:2px solid #d40032;
+            padding:32px;
+            background:#fff;
+        }
+
+        .receipt-brand {
+            text-align:center;
+            border-bottom:2px solid #d40032;
+            padding-bottom:20px;
+            margin-bottom:24px;
+        }
+
+        .receipt-brand h1 {
+            color:#d40032;
+            font-size:31px;
+            font-weight:800;
+        }
+
+        .receipt-brand p { color:#555; font-size:12px; margin-top:6px; }
+
+        .receipt-heading {
+            text-align:center;
+            font-size:20px;
+            margin:20px 0;
+            letter-spacing:2px;
+        }
+
+        .receipt-row {
+            display:flex;
+            justify-content:space-between;
+            gap:20px;
+            padding:11px 0;
+            border-bottom:1px solid #e7e7e7;
+            font-size:13px;
+        }
+
+        .receipt-row span:first-child { color:#666; }
+        .receipt-row strong { text-align:right; overflow-wrap:anywhere; }
+
+        .receipt-thanks {
+            text-align:center;
+            margin-top:25px;
+            padding-top:20px;
+            border-top:1px solid #ddd;
+            line-height:1.8;
+            font-size:13px;
+        }
+
+        .receipt-qr {
+            text-align:center;
+            margin:22px auto 10px;
+        }
+
+        .receipt-qr div {
+            margin:10px auto;
+            display:flex;
+            justify-content:center;
+        }
+
+        .receipt-qr small { color:#666; font-size:10px; }
+
         @media(max-width:700px) {
             .stats,.services { grid-template-columns:1fr; }
             .auth-card { padding:22px; }
@@ -135,6 +442,7 @@
 </head>
 
 <body>
+
 <header class="topbar">
     <div class="brand">
         <div class="brand-icon">𝄞</div>
@@ -144,6 +452,7 @@
 </header>
 
 <main class="page">
+
     <div id="authArea">
         <div class="welcome">
             <small>WELCOME TO MAESTROPAY</small>
@@ -165,10 +474,12 @@
                     <label for="loginEmail">Email Address</label>
                     <input type="email" id="loginEmail" placeholder="Enter your registered email" required>
                 </div>
+
                 <div class="field">
                     <label for="loginPassword">Password</label>
                     <input type="password" id="loginPassword" placeholder="Enter your password" required>
                 </div>
+
                 <button class="primary-btn" id="loginButton" type="submit">Sign In</button>
                 <button class="link-btn" id="forgotPassword" type="button">Forgot password?</button>
             </form>
@@ -178,22 +489,27 @@
                     <label for="signupName">Full Name</label>
                     <input type="text" id="signupName" placeholder="Enter your full name" required>
                 </div>
+
                 <div class="field">
                     <label for="signupUsername">Username</label>
                     <input type="text" id="signupUsername" placeholder="Choose a username" required>
                 </div>
+
                 <div class="field">
                     <label for="signupEmail">Email Address</label>
                     <input type="email" id="signupEmail" placeholder="Enter your active email" required>
                 </div>
+
                 <div class="field">
                     <label for="signupPhone">Phone / WhatsApp Number</label>
                     <input type="tel" id="signupPhone" placeholder="e.g. 07XXXXXXXX" required>
                 </div>
+
                 <div class="field">
                     <label for="signupPassword">Password</label>
                     <input type="password" id="signupPassword" placeholder="Create a strong password" minlength="8" required>
                 </div>
+
                 <p class="notice">Password must contain at least 8 characters, one uppercase letter, one number and one special character.</p>
                 <button class="primary-btn" id="signupButton" type="submit">Create My Account</button>
             </form>
@@ -204,19 +520,29 @@
     </div>
 
     <div id="dashboard" class="dashboard">
+
         <div class="dashboard-header">
             <div>
                 <small style="color:var(--red);font-weight:700;">CUSTOMER DASHBOARD</small>
                 <h1 id="customerWelcome">Welcome!</h1>
-                <p class="subtext">Manage your services and booking requests.</p>
+                <p class="subtext">Manage your services, bookings, payments and receipts.</p>
             </div>
             <button class="logout-btn" id="logoutButton">Sign Out</button>
         </div>
 
         <div class="stats">
-            <div class="stat-card"><small>My Bookings</small><h2 id="bookingCount">0</h2></div>
-            <div class="stat-card"><small>Pending Requests</small><h2 id="pendingCount">0</h2></div>
-            <div class="stat-card"><small>Confirmed Payments</small><h2 id="paidCount">0</h2></div>
+            <div class="stat-card">
+                <small>My Bookings</small>
+                <h2 id="bookingCount">0</h2>
+            </div>
+            <div class="stat-card">
+                <small>Pending Requests</small>
+                <h2 id="pendingCount">0</h2>
+            </div>
+            <div class="stat-card">
+                <small>Confirmed Payments</small>
+                <h2 id="paidCount">0</h2>
+            </div>
         </div>
 
         <div class="section">
@@ -228,49 +554,65 @@
 
         <div class="section">
             <h2>Request a Service</h2>
+
             <form id="bookingForm">
                 <div class="field">
                     <label for="customerName">Customer Full Name</label>
                     <input type="text" id="customerName" required>
                 </div>
+
                 <div class="field">
                     <label for="customerPhone">Phone Number</label>
                     <input type="tel" id="customerPhone" required>
                 </div>
+
                 <div class="field">
                     <label for="serviceSelect">Select Service</label>
                     <select id="serviceSelect" required>
                         <option value="">Loading services...</option>
                     </select>
                 </div>
+
                 <div class="field">
                     <label for="serviceQuantity">Quantity</label>
                     <input type="number" id="serviceQuantity" min="1" step="1" value="1" required>
                     <p class="notice">Quantity applies to services charged per piece. Session and service bookings are charged once.</p>
                 </div>
+
                 <div class="field">
                     <label for="bookingNotes">Additional Information</label>
                     <textarea id="bookingNotes" placeholder="Tell us about your booking..."></textarea>
                 </div>
+
                 <div class="total-box">
                     <span>Estimated Total</span>
                     <strong id="bookingTotal">KES 0.00</strong>
                 </div>
+
                 <button class="primary-btn" id="bookingButton" type="submit">Submit Booking Request</button>
+
                 <p id="bookingMessage" class="message" role="status" aria-live="polite"></p>
                 <p class="notice">Submitting a request does not mean payment has been made. Your booking must be reviewed before payment instructions are issued.</p>
             </form>
         </div>
 
         <div class="section">
-            <h2>My Bookings</h2>
-            <div id="bookingHistory"><div class="empty-state">Your bookings will appear here.</div></div>
+            <h2>My Bookings &amp; Payments</h2>
+            <div id="bookingHistory">
+                <div class="empty-state">Your bookings will appear here.</div>
+            </div>
         </div>
 
         <div class="section">
             <h2>My Receipts</h2>
-            <div class="empty-state">Verified and approved payment receipts will appear here after payment integration is completed.</div>
+            <p class="notice" style="margin-top:-8px;margin-bottom:17px;">
+                Receipts become available here after the administrator verifies your payment and issues your receipt.
+            </p>
+            <div id="receiptsList">
+                <div class="empty-state">Your receipts will appear here.</div>
+            </div>
         </div>
+
     </div>
 </main>
 
@@ -282,24 +624,30 @@
     &copy; 2026 MaestroPay Music Company. All rights reserved.
 </footer>
 
+<div id="receiptCapture" aria-hidden="true"></div>
+
 <script>
 (() => {
     "use strict";
 
-    // MaestroPay Supabase project configuration
     const SUPABASE_URL = "https://ppexatnnimjgfmrdlvbm.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bG6ADXBWl8aNB200DOwZAg_GYrHJY3U";
+
+    const STACK_HERO_LINK = "https://stackhero.co.ke/pay/9bwbf7ljl8ft";
 
     const client = window.supabase.createClient(
         SUPABASE_URL,
         SUPABASE_PUBLISHABLE_KEY
     );
 
-    const $ = (id) => document.getElementById(id);
+    const $ = id => document.getElementById(id);
 
     let currentUser = null;
     let currentProfile = null;
     let services = [];
+    let customerBookings = [];
+    let paymentSubmissions = [];
+    let customerReceipts = [];
 
     function showMessage(element, message, type = "") {
         element.textContent = message;
@@ -307,10 +655,27 @@
     }
 
     function money(value) {
-        return "KES " + Number(value).toLocaleString("en-KE", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
+        return "KES " + Number(value || 0).toLocaleString("en-KE", {
+            minimumFractionDigits:2,
+            maximumFractionDigits:2
         });
+    }
+
+    function formatDate(value) {
+        if (!value) return "Not provided";
+
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "Not provided";
+
+        return date.toLocaleString("en-KE", {
+            dateStyle:"medium",
+            timeStyle:"short"
+        });
+    }
+
+    function setBusy(button, busy, busyText, normalText) {
+        button.disabled = busy;
+        button.textContent = busy ? busyText : normalText;
     }
 
     function showLogin() {
@@ -333,11 +698,6 @@
         showMessage($("authMessage"), "");
     }
 
-    function setBusy(button, busy, busyText, normalText) {
-        button.disabled = busy;
-        button.textContent = busy ? busyText : normalText;
-    }
-
     async function loadProfile(user) {
         const { data, error } = await client
             .from("profiles")
@@ -352,16 +712,16 @@
             return data;
         }
 
-        // Create a profile if one was not created during signup.
         const metadata = user.user_metadata || {};
+
         const newProfile = {
-            id: user.id,
-            full_name: metadata.full_name || user.email,
-            username: metadata.username || user.email.split("@")[0],
-            phone: metadata.phone || null
+            id:user.id,
+            full_name:metadata.full_name || user.email,
+            username:metadata.username || user.email.split("@")[0],
+            phone:metadata.phone || null
         };
 
-        const { data: inserted, error: insertError } = await client
+        const { data:inserted, error:insertError } = await client
             .from("profiles")
             .insert(newProfile)
             .select("id, full_name, username, phone")
@@ -457,6 +817,7 @@
 
         const isPerPiece = service.pricing_unit.toLowerCase() === "piece";
         quantityInput.disabled = !isPerPiece;
+
         if (!isPerPiece) quantityInput.value = 1;
 
         const quantity = getBookingQuantity(service);
@@ -468,21 +829,60 @@
 
         const { data, error } = await client
             .from("bookings")
-            .select("id, quantity, unit_price, total_amount, status, customer_notes, created_at, services(name, pricing_unit)")
+            .select("id, quantity, unit_price, total_amount, status, customer_notes, created_at, service_id, services(name, pricing_unit)")
             .eq("customer_id", currentUser.id)
-            .order("created_at", { ascending: false });
+            .order("created_at", { ascending:false });
 
         if (error) throw error;
 
-        const bookings = data || [];
-        $("bookingCount").textContent = bookings.length;
-        $("pendingCount").textContent = bookings.filter(item => item.status === "pending").length;
-        $("paidCount").textContent = bookings.filter(item => item.status === "paid").length;
+        customerBookings = data || [];
 
+        $("bookingCount").textContent = customerBookings.length;
+        $("pendingCount").textContent = customerBookings.filter(item => item.status === "pending").length;
+        $("paidCount").textContent = customerBookings.filter(item => item.status === "paid").length;
+
+        renderBookings();
+    }
+
+    async function loadPaymentSubmissions() {
+        if (!currentUser) return;
+
+        const { data, error } = await client
+            .from("payment_submissions")
+            .select("id, booking_id, mpesa_code, amount_paid, paid_at, status, admin_notes, created_at")
+            .eq("customer_id", currentUser.id)
+            .order("created_at", { ascending:false });
+
+        if (error) throw error;
+
+        paymentSubmissions = data || [];
+        renderBookings();
+    }
+
+    async function loadReceipts() {
+        if (!currentUser) return;
+
+        const { data, error } = await client
+            .from("receipts")
+            .select("id, receipt_number, verification_token, issued_at, customer_name, customer_phone, customer_username, customer_email, mpesa_code, amount_paid, service_name, paid_at")
+            .eq("customer_id", currentUser.id)
+            .order("issued_at", { ascending:false });
+
+        if (error) throw error;
+
+        customerReceipts = data || [];
+        renderReceipts();
+    }
+
+    function latestPaymentForBooking(bookingId) {
+        return paymentSubmissions.find(item => item.booking_id === bookingId) || null;
+    }
+
+    function renderBookings() {
         const history = $("bookingHistory");
         history.replaceChildren();
 
-        if (!bookings.length) {
+        if (!customerBookings.length) {
             const empty = document.createElement("div");
             empty.className = "empty-state";
             empty.textContent = "You have not submitted any bookings yet.";
@@ -490,7 +890,7 @@
             return;
         }
 
-        bookings.forEach(booking => {
+        customerBookings.forEach(booking => {
             const item = document.createElement("div");
             item.className = "booking-item";
 
@@ -498,19 +898,14 @@
             heading.textContent = booking.services?.name || "MaestroPay service";
 
             const details = document.createElement("p");
-            const date = new Date(booking.created_at).toLocaleString("en-KE", {
-                dateStyle: "medium",
-                timeStyle: "short"
-            });
-
             details.textContent =
                 "Quantity: " + booking.quantity +
                 " | Total: " + money(booking.total_amount ?? booking.unit_price * booking.quantity) +
-                " | Submitted: " + date;
+                " | Submitted: " + formatDate(booking.created_at);
 
             const status = document.createElement("p");
-            status.className = "status";
-            status.textContent = "Status: " + booking.status;
+            status.className = "status " + String(booking.status || "").toLowerCase();
+            status.textContent = "Booking status: " + booking.status;
 
             item.append(heading, details, status);
 
@@ -520,8 +915,407 @@
                 item.appendChild(notes);
             }
 
+            const payment = latestPaymentForBooking(booking.id);
+
+            if (booking.status === "approved") {
+                const panel = document.createElement("div");
+                panel.className = "payment-panel";
+
+                const title = document.createElement("h4");
+                title.textContent = "Your booking has been approved";
+
+                const instructions = document.createElement("p");
+                instructions.textContent =
+                    "You may now proceed to the MaestroPay payment page. After making your payment, return to this dashboard and submit your M-Pesa transaction details for administrator verification.";
+
+                const paymentLink = document.createElement("a");
+                paymentLink.className = "payment-link";
+                paymentLink.href = STACK_HERO_LINK;
+                paymentLink.target = "_blank";
+                paymentLink.rel = "noopener noreferrer";
+                paymentLink.textContent = "MaestroPay";
+
+                panel.append(title, instructions, paymentLink);
+
+                if (payment && (payment.status === "pending" || payment.status === "approved")) {
+                    const paymentStatus = document.createElement("div");
+                    paymentStatus.className = "payment-status " + payment.status;
+                    paymentStatus.textContent = "Payment submission: " + payment.status;
+                    panel.appendChild(paymentStatus);
+
+                    const submittedCode = document.createElement("p");
+                    submittedCode.textContent = "M-Pesa code submitted: " + payment.mpesa_code;
+                    panel.appendChild(submittedCode);
+
+                    if (payment.admin_notes) {
+                        const adminNote = document.createElement("p");
+                        adminNote.textContent = "Administrator note: " + payment.admin_notes;
+                        panel.appendChild(adminNote);
+                    }
+
+                    const waiting = document.createElement("p");
+                    waiting.textContent = payment.status === "approved"
+                        ? "Your payment has been approved. Check My Receipts for your receipt."
+                        : "Your payment details have been received and are awaiting administrator verification.";
+                    panel.appendChild(waiting);
+                } else {
+                    if (payment && payment.status === "rejected") {
+                        const rejected = document.createElement("p");
+                        rejected.className = "message error";
+                        rejected.textContent = "Your previous payment submission was rejected. Please check the administrator's note and submit the correct details again.";
+                        panel.appendChild(rejected);
+
+                        if (payment.admin_notes) {
+                            const note = document.createElement("p");
+                            note.textContent = "Administrator note: " + payment.admin_notes;
+                            panel.appendChild(note);
+                        }
+                    }
+
+                    const form = document.createElement("form");
+                    form.className = "payment-form";
+                    form.dataset.bookingId = booking.id;
+
+                    const codeField = document.createElement("div");
+                    codeField.className = "field";
+
+                    const codeLabel = document.createElement("label");
+                    codeLabel.textContent = "M-Pesa Transaction Code";
+
+                    const codeInput = document.createElement("input");
+                    codeInput.type = "text";
+                    codeInput.name = "mpesa_code";
+                    codeInput.placeholder = "Enter the full M-Pesa code";
+                    codeInput.autocomplete = "off";
+                    codeInput.required = true;
+                    codeInput.maxLength = 30;
+
+                    codeField.append(codeLabel, codeInput);
+
+                    const amountField = document.createElement("div");
+                    amountField.className = "field";
+
+                    const amountLabel = document.createElement("label");
+                    amountLabel.textContent = "Amount Paid (KES)";
+
+                    const amountInput = document.createElement("input");
+                    amountInput.type = "number";
+                    amountInput.name = "amount_paid";
+                    amountInput.min = "0.01";
+                    amountInput.step = "0.01";
+                    amountInput.placeholder = "Enter amount paid";
+                    amountInput.required = true;
+
+                    amountField.append(amountLabel, amountInput);
+
+                    const dateField = document.createElement("div");
+                    dateField.className = "field";
+
+                    const dateLabel = document.createElement("label");
+                    dateLabel.textContent = "Date and Time of Payment";
+
+                    const dateInput = document.createElement("input");
+                    dateInput.type = "datetime-local";
+                    dateInput.name = "paid_at";
+                    dateInput.required = true;
+
+                    dateField.append(dateLabel, dateInput);
+
+                    const submit = document.createElement("button");
+                    submit.type = "submit";
+                    submit.className = "primary-btn";
+                    submit.textContent = "Submit M-Pesa Details";
+
+                    const message = document.createElement("p");
+                    message.className = "message";
+                    message.setAttribute("role", "status");
+
+                    form.append(codeField, amountField, dateField, submit, message);
+                    panel.appendChild(form);
+                }
+
+                item.appendChild(panel);
+            }
+
+            if (booking.status === "paid") {
+                const paidMessage = document.createElement("p");
+                paidMessage.className = "message success";
+                paidMessage.textContent = "Payment has been confirmed by the administrator.";
+                item.appendChild(paidMessage);
+            }
+
             history.appendChild(item);
         });
+    }
+
+    async function submitPayment(form) {
+        const bookingId = form.dataset.bookingId;
+        const code = form.elements.mpesa_code.value.trim().toUpperCase();
+        const amount = Number(form.elements.amount_paid.value);
+        const paidAtValue = form.elements.paid_at.value;
+        const message = form.querySelector(".message");
+        const button = form.querySelector("button[type='submit']");
+
+        if (!code || !amount || amount <= 0 || !paidAtValue) {
+            showMessage(message, "Please enter the transaction code, a valid amount and the payment date/time.", "error");
+            return;
+        }
+
+        const booking = customerBookings.find(item => item.id === bookingId);
+
+        if (!booking || booking.status !== "approved") {
+            showMessage(message, "This booking is not currently approved for payment submission.", "error");
+            return;
+        }
+
+        const existing = latestPaymentForBooking(bookingId);
+
+        if (existing && (existing.status === "pending" || existing.status === "approved")) {
+            showMessage(message, "A payment submission is already awaiting review or has been approved.", "error");
+            return;
+        }
+
+        const paidAt = new Date(paidAtValue);
+
+        if (Number.isNaN(paidAt.getTime())) {
+            showMessage(message, "Please enter a valid payment date and time.", "error");
+            return;
+        }
+
+        setBusy(button, true, "Submitting...", "Submit M-Pesa Details");
+        showMessage(message, "Submitting your payment details...");
+
+        try {
+            const { error } = await client
+                .from("payment_submissions")
+                .insert({
+                    booking_id:bookingId,
+                    customer_id:currentUser.id,
+                    customer_email:currentUser.email,
+                    mpesa_code:code,
+                    amount_paid:amount,
+                    paid_at:paidAt.toISOString(),
+                    status:"pending"
+                });
+
+            if (error) throw error;
+
+            await loadPaymentSubmissions();
+
+            showMessage(message, "Your M-Pesa details have been submitted. The administrator will verify your payment.", "success");
+        } catch (error) {
+            console.error("Payment submission error:", error);
+
+            let errorMessage = error.message || "We could not submit your payment details.";
+
+            if (error.code === "23505") {
+                errorMessage = "This M-Pesa transaction code has already been submitted.";
+            }
+
+            showMessage(message, errorMessage, "error");
+        } finally {
+            setBusy(button, false, "", "Submit M-Pesa Details");
+        }
+    }
+
+    function renderReceipts() {
+        const container = $("receiptsList");
+        container.replaceChildren();
+
+        if (!customerReceipts.length) {
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.textContent = "No receipts have been issued to your account yet.";
+            container.appendChild(empty);
+            return;
+        }
+
+        customerReceipts.forEach(receipt => {
+            const card = document.createElement("div");
+            card.className = "receipt-card";
+
+            const heading = document.createElement("h3");
+            heading.textContent = "Receipt " + receipt.receipt_number;
+
+            const details = document.createElement("p");
+            details.textContent =
+                "Service: " + receipt.service_name +
+                " | Amount: " + money(receipt.amount_paid) +
+                " | Issued: " + formatDate(receipt.issued_at);
+
+            const code = document.createElement("p");
+            code.textContent = "M-Pesa code: " + receipt.mpesa_code;
+
+            const actions = document.createElement("div");
+            actions.className = "download-actions";
+
+            const pdfButton = document.createElement("button");
+            pdfButton.type = "button";
+            pdfButton.className = "download-btn";
+            pdfButton.textContent = "Download PDF";
+            pdfButton.addEventListener("click", () => downloadReceipt(receipt, "pdf", pdfButton));
+
+            const jpgButton = document.createElement("button");
+            jpgButton.type = "button";
+            jpgButton.className = "download-btn";
+            jpgButton.textContent = "Download JPG";
+            jpgButton.addEventListener("click", () => downloadReceipt(receipt, "jpg", jpgButton));
+
+            actions.append(pdfButton, jpgButton);
+            card.append(heading, details, code, actions);
+            container.appendChild(card);
+        });
+    }
+
+    function addReceiptRow(container, label, value) {
+        const row = document.createElement("div");
+        row.className = "receipt-row";
+
+        const left = document.createElement("span");
+        left.textContent = label;
+
+        const right = document.createElement("strong");
+        right.textContent = value || "—";
+
+        row.append(left, right);
+        container.appendChild(row);
+    }
+
+    async function buildReceipt(receipt) {
+        if (!window.html2canvas || !window.QRCode || !window.jspdf) {
+            throw new Error("Receipt download libraries could not be loaded. Refresh the page and try again.");
+        }
+
+        const capture = $("receiptCapture");
+        capture.replaceChildren();
+
+        const paper = document.createElement("div");
+        paper.className = "receipt-paper";
+
+        const brand = document.createElement("div");
+        brand.className = "receipt-brand";
+
+        const brandTitle = document.createElement("h1");
+        brandTitle.textContent = "MaestroPay";
+
+        const brandSub = document.createElement("p");
+        brandSub.textContent = "Professional Piano & Choral Services";
+
+        brand.append(brandTitle, brandSub);
+
+        const heading = document.createElement("h2");
+        heading.className = "receipt-heading";
+        heading.textContent = "OFFICIAL PAYMENT RECEIPT";
+
+        paper.append(brand, heading);
+
+        addReceiptRow(paper, "Receipt Number", receipt.receipt_number);
+        addReceiptRow(paper, "Customer Full Name", receipt.customer_name);
+        addReceiptRow(paper, "Phone Number", receipt.customer_phone);
+        addReceiptRow(paper, "Username", receipt.customer_username);
+        addReceiptRow(paper, "Email Address", receipt.customer_email);
+        addReceiptRow(paper, "Service Offered", receipt.service_name);
+        addReceiptRow(paper, "Amount Paid", money(receipt.amount_paid));
+        addReceiptRow(paper, "M-Pesa Transaction Code", receipt.mpesa_code);
+        addReceiptRow(paper, "Payment Date & Time", formatDate(receipt.paid_at));
+        addReceiptRow(paper, "Receipt Issue Date & Time", formatDate(receipt.issued_at));
+
+        const qrSection = document.createElement("div");
+        qrSection.className = "receipt-qr";
+
+        const qrTitle = document.createElement("strong");
+        qrTitle.textContent = "RECEIPT IDENTIFICATION QR CODE";
+
+        const qrContainer = document.createElement("div");
+        qrContainer.id = "receiptQrCode";
+
+        const qrNote = document.createElement("small");
+        qrNote.textContent = "Receipt reference: " + receipt.receipt_number;
+
+        qrSection.append(qrTitle, qrContainer, qrNote);
+        paper.appendChild(qrSection);
+
+        const thanks = document.createElement("div");
+        thanks.className = "receipt-thanks";
+
+        const thankYou = document.createElement("p");
+        thankYou.textContent = "Thank you, " + receipt.customer_name + ", for choosing MaestroPay.";
+
+        const serviceBy = document.createElement("p");
+        serviceBy.textContent = "Service by: Joseph Muturi";
+
+        const credits = document.createElement("p");
+        credits.textContent = "Credits to MaestroPay";
+
+        const copyright = document.createElement("p");
+        copyright.textContent = "© 2026 MaestroPay Music Company. All rights reserved.";
+
+        thanks.append(thankYou, serviceBy, credits, copyright);
+        paper.appendChild(thanks);
+
+        capture.appendChild(paper);
+
+        const qrText = "MaestroPay receipt reference | Receipt: " +
+            receipt.receipt_number + " | Verification token: " +
+            receipt.verification_token;
+
+        new QRCode(qrContainer, {
+            text:qrText,
+            width:130,
+            height:130,
+            correctLevel:QRCode.CorrectLevel.M
+        });
+
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        return await html2canvas(paper, {
+            scale:2,
+            backgroundColor:"#ffffff",
+            useCORS:true
+        });
+    }
+
+    async function downloadReceipt(receipt, format, button) {
+        const originalText = button.textContent;
+        button.disabled = true;
+        button.textContent = "Preparing...";
+
+        try {
+            const canvas = await buildReceipt(receipt);
+            const filename = "MaestroPay-" + receipt.receipt_number;
+
+            if (format === "jpg") {
+                const link = document.createElement("a");
+                link.download = filename + ".jpg";
+                link.href = canvas.toDataURL("image/jpeg", 0.95);
+                link.click();
+            } else {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({
+                    orientation:"portrait",
+                    unit:"mm",
+                    format:"a4"
+                });
+
+                const image = canvas.toDataURL("image/jpeg", 0.95);
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+                const margin = 10;
+                const imageWidth = pageWidth - margin * 2;
+                const imageHeight = canvas.height * imageWidth / canvas.width;
+
+                const finalHeight = Math.min(imageHeight, pageHeight - margin * 2);
+
+                pdf.addImage(image, "JPEG", margin, margin, imageWidth, finalHeight);
+                pdf.save(filename + ".pdf");
+            }
+        } catch (error) {
+            console.error("Receipt download error:", error);
+            alert(error.message || "We could not prepare your receipt. Please try again.");
+        } finally {
+            button.disabled = false;
+            button.textContent = originalText;
+        }
     }
 
     async function showDashboard(user) {
@@ -532,16 +1326,25 @@
 
             $("authArea").classList.add("hidden");
             $("dashboard").style.display = "block";
-            $("customerWelcome").textContent = "Welcome, " + currentProfile.full_name + "!";
 
+            $("customerWelcome").textContent = "Welcome, " + currentProfile.full_name + "!";
             $("customerName").value = currentProfile.full_name || "";
             $("customerPhone").value = currentProfile.phone || "";
 
             await loadServices();
             await loadBookings();
+            await loadPaymentSubmissions();
+            await loadReceipts();
+
         } catch (error) {
             console.error("Dashboard loading error:", error);
-            showMessage($("authMessage"), "We could not load your customer profile: " + error.message, "error");
+
+            showMessage(
+                $("authMessage"),
+                "We could not load your customer dashboard: " + error.message,
+                "error"
+            );
+
             $("dashboard").style.display = "none";
             $("authArea").classList.remove("hidden");
         }
@@ -563,12 +1366,20 @@
         const strongPassword = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
         if (!strongPassword.test(password)) {
-            showMessage($("authMessage"), "Password must have at least 8 characters, one uppercase letter, one number and one special character.", "error");
+            showMessage(
+                $("authMessage"),
+                "Password must have at least 8 characters, one uppercase letter, one number and one special character.",
+                "error"
+            );
             return;
         }
 
         if (!/^[a-z0-9_]{3,30}$/.test(username)) {
-            showMessage($("authMessage"), "Username must be 3–30 characters and contain only lowercase letters, numbers or underscores.", "error");
+            showMessage(
+                $("authMessage"),
+                "Username must be 3–30 characters and contain only lowercase letters, numbers or underscores.",
+                "error"
+            );
             return;
         }
 
@@ -579,9 +1390,9 @@
             const { data, error } = await client.auth.signUp({
                 email,
                 password,
-                options: {
-                    data: {
-                        full_name: fullName,
+                options:{
+                    data:{
+                        full_name:fullName,
                         username,
                         phone
                     }
@@ -592,13 +1403,18 @@
 
             if (data.session && data.user) {
                 await loadProfile(data.user);
-                showMessage($("authMessage"), "Your account has been created. Welcome to MaestroPay!", "success");
                 await showDashboard(data.user);
             } else {
-                showMessage($("authMessage"), "Your account has been created. Please check your email and confirm your address. Then return here and sign in.", "success");
+                showMessage(
+                    $("authMessage"),
+                    "Your account has been created. Please check your email and confirm your address. Then return here and sign in.",
+                    "success"
+                );
+
                 $("signupForm").reset();
                 showLogin();
             }
+
         } catch (error) {
             console.error("Signup error:", error);
             showMessage($("authMessage"), error.message || "Registration failed. Please try again.", "error");
@@ -616,13 +1432,14 @@
 
         try {
             const { data, error } = await client.auth.signInWithPassword({
-                email: $("loginEmail").value.trim(),
-                password: $("loginPassword").value
+                email:$("loginEmail").value.trim(),
+                password:$("loginPassword").value
             });
 
             if (error) throw error;
 
             await showDashboard(data.user);
+
         } catch (error) {
             console.error("Login error:", error);
             showMessage($("authMessage"), error.message || "Login failed. Check your details and try again.", "error");
@@ -642,12 +1459,17 @@
 
         try {
             const { error } = await client.auth.resetPasswordForEmail(email, {
-                redirectTo: window.location.origin + window.location.pathname
+                redirectTo:window.location.origin + window.location.pathname
             });
 
             if (error) throw error;
 
-            showMessage($("authMessage"), "If an account exists for that email, a password reset link will be sent. Check your inbox.", "success");
+            showMessage(
+                $("authMessage"),
+                "If an account exists for that email, a password reset link will be sent. Check your inbox.",
+                "success"
+            );
+
         } catch (error) {
             showMessage($("authMessage"), error.message, "error");
         }
@@ -665,6 +1487,7 @@
         }
 
         const service = getSelectedService();
+
         if (!service) {
             showMessage($("bookingMessage"), "Please select a service.", "error");
             return;
@@ -696,11 +1519,10 @@
         showMessage($("bookingMessage"), "Submitting your booking...");
 
         try {
-            // Keep the customer's profile contact details current.
-            const { error: profileError } = await client
+            const { error:profileError } = await client
                 .from("profiles")
                 .update({
-                    full_name: fullName,
+                    full_name:fullName,
                     phone
                 })
                 .eq("id", currentUser.id);
@@ -713,26 +1535,40 @@
             const { error } = await client
                 .from("bookings")
                 .insert({
-                    customer_id: currentUser.id,
-                    service_id: service.id,
+                    customer_id:currentUser.id,
+                    service_id:service.id,
                     quantity,
-                    unit_price: unitPrice,
-                    total_amount: total,
-                    status: "pending",
-                    customer_notes: $("bookingNotes").value.trim() || null
+                    unit_price:unitPrice,
+                    total_amount:total,
+                    status:"pending",
+                    customer_notes:$("bookingNotes").value.trim() || null
                 });
 
             if (error) throw error;
 
-            showMessage($("bookingMessage"), "Your booking request has been submitted successfully. It is now awaiting admin review.", "success");
+            showMessage(
+                $("bookingMessage"),
+                "Your booking request has been submitted successfully. It is now awaiting admin review.",
+                "success"
+            );
+
             $("bookingNotes").value = "";
             await loadBookings();
+
         } catch (error) {
             console.error("Booking error:", error);
             showMessage($("bookingMessage"), error.message || "We could not submit your booking. Please try again.", "error");
         } finally {
             setBusy(button, false, "", "Submit Booking Request");
         }
+    });
+
+    $("bookingHistory").addEventListener("submit", async event => {
+        const form = event.target.closest(".payment-form");
+        if (!form) return;
+
+        event.preventDefault();
+        await submitPayment(form);
     });
 
     $("logoutButton").addEventListener("click", async () => {
@@ -745,17 +1581,22 @@
 
         currentUser = null;
         currentProfile = null;
+        customerBookings = [];
+        paymentSubmissions = [];
+        customerReceipts = [];
+
         $("dashboard").style.display = "none";
         $("authArea").classList.remove("hidden");
         $("loginForm").reset();
         $("bookingForm").reset();
+
         showLogin();
     });
 
-    // Restore an existing signed-in session when the page is reopened.
     async function startPortal() {
         try {
             const { data, error } = await client.auth.getSession();
+
             if (error) throw error;
 
             if (data.session?.user) {
@@ -771,13 +1612,19 @@
         if (event === "SIGNED_OUT") {
             currentUser = null;
             currentProfile = null;
+            customerBookings = [];
+            paymentSubmissions = [];
+            customerReceipts = [];
+
             $("dashboard").style.display = "none";
             $("authArea").classList.remove("hidden");
         }
     });
 
     startPortal();
+
 })();
 </script>
+
 </body>
 </html>
