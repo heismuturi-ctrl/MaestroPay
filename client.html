@@ -879,6 +879,11 @@
         }
     }
 
+    // =====================================================
+    // CUSTOMER MESSAGE SUBMISSION
+    // FIXED: MESSAGE BODY SATISFIES DATABASE CONSTRAINT
+    // =====================================================
+
     $("customerMessageForm").addEventListener("submit", async event => {
         event.preventDefault();
 
@@ -952,13 +957,27 @@
 
             showMessage($("customerMessageStatus"), "Saving your message...");
 
+            /*
+             * IMPORTANT DATABASE FIX:
+             * The message_has_content constraint requires either:
+             * 1. A non-empty message_body, OR
+             * 2. A non-null attachment_path.
+             *
+             * Our PDFs are stored in message_attachments, not directly
+             * in messages. Therefore, a PDF-only submission must have
+             * a non-empty message_body.
+             */
+
+            const savedMessageBody = messageBody ||
+                (files.length ? "PDF attachment(s) submitted." : null);
+
             const { data: insertedMessage, error: insertError } = await client
                 .from("messages")
                 .insert({
                     customer_id: currentUser.id,
                     sender_id: currentUser.id,
                     sender_role: "customer",
-                    message_body: messageBody || null,
+                    message_body: savedMessageBody,
                     attachment_path: null,
                     attachment_name: null
                 })
