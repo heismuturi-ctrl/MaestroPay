@@ -119,6 +119,37 @@
         .message.error { color:#ff718b; }
         .message.success { color:#71d99a; }
         .link-btn { color:#ff6688; background:none; border:0; text-decoration:underline; margin-top:15px; font-size:13px; }
+        .message-toolbar {
+            display:flex; justify-content:space-between; align-items:center;
+            gap:12px; flex-wrap:wrap; margin:20px 0;
+        }
+        .message-toolbar h3 { font-size:16px; }
+        .refresh-btn {
+            border:1px solid var(--red); background:transparent; color:white;
+            padding:9px 15px; border-radius:8px;
+        }
+        .refresh-btn:hover { background:var(--red); }
+        .conversation-message {
+            background:var(--panel-light); border:1px solid var(--border);
+            border-radius:10px; padding:17px; margin-bottom:12px;
+        }
+        .conversation-message.customer-message { border-left:3px solid var(--red); }
+        .conversation-message.admin-message { border-left:3px solid #4b91ff; }
+        .conversation-message .message-heading {
+            display:flex; justify-content:space-between; gap:12px;
+            flex-wrap:wrap; margin-bottom:10px;
+        }
+        .conversation-message .sender { font-size:13px; font-weight:800; }
+        .conversation-message .message-date { color:var(--muted); font-size:11px; }
+        .conversation-message .message-body {
+            color:#eee; font-size:13px; line-height:1.8;
+            white-space:pre-wrap; overflow-wrap:anywhere;
+        }
+        .attachment-link {
+            display:inline-block; margin-top:12px; color:#ff6688;
+            font-size:13px; text-decoration:underline; background:none; border:0;
+        }
+        .message-divider { border:0; border-top:1px solid var(--border); margin:24px 0; }
         footer {
             text-align:center; border-top:1px solid var(--border); padding:25px 15px;
             color:var(--muted); font-size:12px; line-height:1.8; margin-top:50px;
@@ -270,6 +301,46 @@
             <h2>My Receipts</h2>
             <div class="empty-state">Verified and approved payment receipts will appear here after payment integration is completed.</div>
         </div>
+
+        <!-- CUSTOMER MESSAGING -->
+        <div class="section" id="customerMessagesSection">
+            <h2>Messages to MaestroPay Admin</h2>
+            <p class="notice" style="margin-top:-8px;margin-bottom:20px;">
+                Send enquiries, booking information or PDF documents directly to the MaestroPay administrator.
+            </p>
+
+            <form id="customerMessageForm">
+                <div class="field">
+                    <label for="customerMessageText">Your Message</label>
+                    <textarea id="customerMessageText" placeholder="Write your message to the administrator..."></textarea>
+                </div>
+
+                <div class="field">
+                    <label for="customerMessagePdf">Attach PDF (optional)</label>
+                    <input type="file" id="customerMessagePdf" accept=".pdf,application/pdf">
+                    <p class="notice">PDF files only. Maximum file size: 10 MB.</p>
+                </div>
+
+                <button class="primary-btn" id="sendCustomerMessageButton" type="submit">
+                    Send Message
+                </button>
+
+                <p id="customerMessageStatus" class="message" role="status" aria-live="polite"></p>
+            </form>
+
+            <hr class="message-divider">
+
+            <div class="message-toolbar">
+                <h3>Conversation History</h3>
+                <button type="button" class="refresh-btn" id="refreshCustomerMessages">
+                    Refresh Messages
+                </button>
+            </div>
+
+            <div id="customerMessageHistory">
+                <div class="empty-state">Your messages will appear here.</div>
+            </div>
+        </div>
     </div>
 </main>
 
@@ -287,6 +358,8 @@
 
     const SUPABASE_URL = "https://ppexatnnimjgfmrdlvbm.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bG6ADXBWl8aNB200DOwZAg_GYrHJY3U";
+    const MESSAGE_BUCKET = "customer-message-pdfs";
+    const MAX_PDF_SIZE = 10 * 1024 * 1024;
 
     const client = window.supabase.createClient(
         SUPABASE_URL,
@@ -527,6 +600,235 @@
         });
     }
 
+    // =====================================================
+    // CUSTOMER MESSAGING
+    // =====================================================
+
+    function formatMessageDate(dateValue) {
+        return new Date(dateValue).toLocaleString("en-KE", {
+            dateStyle: "medium",
+            timeStyle: "short"
+        });
+    }
+
+    async function openCustomerPdf(path, button) {
+        const originalText = button.textContent;
+        button.disabled = true;
+        button.textContent = "Preparing PDF...";
+
+        try {
+            const { data, error } = await client.storage
+                .from(MESSAGE_BUCKET)
+                .createSignedUrl(path, 3600);
+
+            if (error) throw error;
+
+            const link = document.createElement("a");
+            link.href = data.signedUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.click();
+        } catch (error) {
+            console.error("PDF opening error:", error);
+            alert("Could not open this PDF: " + error.message);
+        } finally {
+            button.disabled = false;
+            button.textContent = originalText;
+        }
+    }
+
+    function renderCustomerMessages(messages) {
+        const history = $("customerMessageHistory");
+        history.replaceChildren();
+
+        if (!messages.length) {
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.textContent = "No messages yet. Send your first message to MaestroPay.";
+            history.appendChild(empty);
+            return;
+        }
+
+        messages.forEach(message => {
+            const card = document.createElement("div");
+            card.className = "conversation-message " +
+                (message.sender_role === "admin" ? "admin-message" : "customer-message");
+
+            const heading = document.createElement("div");
+            heading.className = "message-heading";
+
+            const sender = document.createElement("span");
+            sender.className = "sender";
+            sender.textContent = message.sender_role === "admin"
+                ? "MaestroPay Administrator"
+                : "You";
+
+            const date = document.createElement("span");
+            date.className = "message-date";
+            date.textContent = formatMessageDate(message.created_at);
+
+            heading.append(sender, date);
+            card.appendChild(heading);
+
+            if (message.message_body) {
+                const body = document.createElement("p");
+                body.className = "message-body";
+                body.textContent = message.message_body;
+                card.appendChild(body);
+            }
+
+            if (message.attachment_path) {
+                const attachment = document.createElement("button");
+                attachment.type = "button";
+                attachment.className = "attachment-link";
+                attachment.textContent =
+                    "Open PDF: " + (message.attachment_name || "Attached document");
+
+                attachment.addEventListener("click", () => {
+                    openCustomerPdf(message.attachment_path, attachment);
+                });
+
+                card.appendChild(attachment);
+            }
+
+            history.appendChild(card);
+        });
+    }
+
+    async function loadCustomerMessages() {
+        if (!currentUser) return;
+
+        const history = $("customerMessageHistory");
+        history.textContent = "Loading your conversation...";
+
+        try {
+            const { data, error } = await client
+                .from("messages")
+                .select("id, customer_id, sender_id, sender_role, message_body, attachment_path, attachment_name, created_at")
+                .eq("customer_id", currentUser.id)
+                .order("created_at", { ascending: true });
+
+            if (error) throw error;
+
+            renderCustomerMessages(data || []);
+        } catch (error) {
+            console.error("Customer messages loading error:", error);
+            history.textContent = "Could not load messages: " + error.message;
+        }
+    }
+
+    $("customerMessageForm").addEventListener("submit", async event => {
+        event.preventDefault();
+
+        if (!currentUser) {
+            showMessage($("customerMessageStatus"), "Please sign in before sending a message.", "error");
+            return;
+        }
+
+        const messageBody = $("customerMessageText").value.trim();
+        const file = $("customerMessagePdf").files[0];
+
+        if (!messageBody && !file) {
+            showMessage(
+                $("customerMessageStatus"),
+                "Please write a message or attach a PDF before sending.",
+                "error"
+            );
+            return;
+        }
+
+        if (file) {
+            const isPdf = file.type === "application/pdf" ||
+                file.name.toLowerCase().endsWith(".pdf");
+
+            if (!isPdf) {
+                showMessage($("customerMessageStatus"), "Only PDF files are allowed.", "error");
+                return;
+            }
+
+            if (file.size > MAX_PDF_SIZE) {
+                showMessage($("customerMessageStatus"), "Your PDF must be 10 MB or smaller.", "error");
+                return;
+            }
+        }
+
+        const button = $("sendCustomerMessageButton");
+        setBusy(button, true, "Sending message...", "Send Message");
+        showMessage($("customerMessageStatus"), "Sending your message...");
+
+        let attachmentPath = null;
+
+        try {
+            if (file) {
+                const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+                const uniqueId = window.crypto?.randomUUID
+                    ? window.crypto.randomUUID()
+                    : Date.now() + "-" + Math.random().toString(36).slice(2);
+
+                attachmentPath = currentUser.id + "/" + uniqueId + "-" + safeName;
+
+                const { error: uploadError } = await client.storage
+                    .from(MESSAGE_BUCKET)
+                    .upload(attachmentPath, file, {
+                        contentType: "application/pdf",
+                        upsert: false
+                    });
+
+                if (uploadError) throw uploadError;
+            }
+
+            const { error: insertError } = await client
+                .from("messages")
+                .insert({
+                    customer_id: currentUser.id,
+                    sender_id: currentUser.id,
+                    sender_role: "customer",
+                    message_body: messageBody || null,
+                    attachment_path: attachmentPath,
+                    attachment_name: file ? file.name : null
+                });
+
+            if (insertError) {
+                if (attachmentPath) {
+                    await client.storage.from(MESSAGE_BUCKET).remove([attachmentPath]);
+                }
+                throw insertError;
+            }
+
+            $("customerMessageForm").reset();
+
+            showMessage(
+                $("customerMessageStatus"),
+                "Your message has been sent successfully to the MaestroPay administrator.",
+                "success"
+            );
+
+            await loadCustomerMessages();
+
+        } catch (error) {
+            console.error("Sending customer message failed:", error);
+
+            showMessage(
+                $("customerMessageStatus"),
+                "Could not send your message: " + error.message,
+                "error"
+            );
+        } finally {
+            setBusy(button, false, "", "Send Message");
+        }
+    });
+
+    $("refreshCustomerMessages").addEventListener("click", async () => {
+        const button = $("refreshCustomerMessages");
+        button.disabled = true;
+        button.textContent = "Refreshing...";
+
+        await loadCustomerMessages();
+
+        button.disabled = false;
+        button.textContent = "Refresh Messages";
+    });
+
     async function showDashboard(user) {
         currentUser = user;
 
@@ -542,6 +844,8 @@
 
             await loadServices();
             await loadBookings();
+            await loadCustomerMessages();
+
         } catch (error) {
             console.error("Dashboard loading error:", error);
             showMessage($("authMessage"), "We could not load your customer profile: " + error.message, "error");
@@ -719,10 +1023,8 @@
             currentProfile.phone = phone;
 
             /*
-             * IMPORTANT:
              * total_amount is generated by the database.
              * Do not include it in this INSERT.
-             * Supabase calculates it from quantity and unit_price.
              */
             const { error } = await client
                 .from("bookings")
@@ -772,6 +1074,8 @@
         $("authArea").classList.remove("hidden");
         $("loginForm").reset();
         $("bookingForm").reset();
+        $("customerMessageForm").reset();
+        $("customerMessageHistory").replaceChildren();
         showLogin();
     });
 
@@ -796,6 +1100,7 @@
             currentProfile = null;
             $("dashboard").style.display = "none";
             $("authArea").classList.remove("hidden");
+            $("customerMessageHistory").replaceChildren();
         }
     });
 
