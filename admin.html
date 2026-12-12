@@ -257,7 +257,7 @@ footer strong{color:var(--blue-light)}
                         <tbody id="bookingsTableBody"><tr><td colspan="7" class="empty">Sign in to load bookings.</td></tr></tbody>
                     </table>
                 </div>
-                <p class="info-note">Approve or reject requests. For approved bookings, assign the confirmed appointment date and time using the schedule controls. Appointments with a scheduled date appear on the calendar below.</p>
+                <p class="info-note">Approve or reject requests. For approved bookings, assign the confirmed appointment date and time using the schedule controls. Appointments with a scheduled date appear on the calendar below. Deletion is blocked when a booking has payment submissions, receipts or customer reviews attached.</p>
             </div>
             <div class="section">
                 <div class="section-heading"><h2>Booking Calendar</h2><div class="action-group"><button class="secondary-btn" onclick="changeCalendarMonth(-1)">Previous</button><strong id="calendarMonthLabel"></strong><button class="secondary-btn" onclick="changeCalendarMonth(1)">Next</button></div></div>
@@ -381,7 +381,6 @@ footer strong{color:var(--blue-light)}
         </footer>
     </main>
 </div>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
@@ -614,8 +613,7 @@ async function fetchRelatedRows(table, columns, ids) {
     if (error) throw error;
     return data || [];
 }
-
-/* BOOKING REQUESTS */
+    /* BOOKING REQUESTS */
 
 async function loadBookings() {
     setTableMessage("bookingsTableBody",7,"Loading booking requests...");
@@ -700,6 +698,11 @@ function renderBookings() {
             </div>
             <button class="secondary-btn" onclick="saveBookingSchedule('${booking.id}')">Save Appointment</button>` : "";
 
+        const deleteAction = `
+            <div class="action-group" style="margin-top:8px">
+                <button class="danger-btn" onclick="deleteBooking('${booking.id}')">Delete Booking</button>
+            </div>`;
+
         return `
             <tr>
                 <td><strong>${escapeHtml(customer)}</strong><br><small>${escapeHtml(booking.profile?.phone || "")}</small></td>
@@ -708,7 +711,7 @@ function renderBookings() {
                 <td>${Number(booking.quantity || 0)}</td>
                 <td>${money(calculateBookingAmount(booking))}</td>
                 <td>${niceStatus(status)}</td>
-                <td>${actions}${scheduleControls}</td>
+                <td>${actions}${scheduleControls}${deleteAction}</td>
             </tr>`;
     }).join("");
 }
@@ -731,10 +734,69 @@ function renderRecentBookings() {
         </tr>`).join("");
 }
 
+/* DELETE BOOKING */
+
+async function deleteBooking(id) {
+    if (!currentAdmin) return;
+
+    const booking = bookingsCache.find(item => item.id === id);
+
+    if (!booking) {
+        alert("Booking could not be found. Refresh the page.");
+        return;
+    }
+
+    const customer = booking.profile?.full_name || booking.profile?.username || "Customer";
+    const service = booking.service?.name || "Service unavailable";
+
+    const confirmed = confirm(
+        "Permanently delete this booking?\n\n" +
+        "Customer: " + customer + "\n" +
+        "Service: " + service + "\n" +
+        "Status: " + booking.status + "\n\n" +
+        "This action cannot be undone.\n\n" +
+        "Bookings linked to payment submissions, receipts or customer reviews cannot be deleted."
+    );
+
+    if (!confirmed) return;
+
+    try {
+        const { error } = await supabaseClient
+            .from("bookings")
+            .delete()
+            .eq("id",id);
+
+        if (error) {
+            if (error.code === "23503") {
+                alert(
+                    "This booking cannot be deleted because it is linked to a payment submission, receipt, or customer review.\n\n" +
+                    "The booking has been kept to preserve those records."
+                );
+            } else {
+                alert("Could not delete booking: " + error.message);
+            }
+
+            console.error("Booking deletion failed:",error);
+            return;
+        }
+
+        bookingsCache = bookingsCache.filter(item => item.id !== id);
+
+        await refreshDashboard();
+
+        alert("Booking deleted successfully.");
+
+    } catch (error) {
+        console.error("Booking deletion failed:",error);
+        alert("Could not delete booking: " + error.message);
+    }
+}
+
 async function updateBookingStatus(id,status) {
     if (!currentAdmin || !["approved","rejected"].includes(status)) return;
 
     const booking = bookingsCache.find(item => item.id === id);
+
     if (!booking) {
         alert("Booking could not be found. Refresh the page.");
         return;
@@ -765,6 +827,7 @@ async function saveBookingSchedule(id) {
     if (!currentAdmin) return;
 
     const booking = bookingsCache.find(b => b.id === id);
+
     if (!booking || booking.status !== "approved") {
         alert("Only approved bookings can be scheduled.");
         return;
@@ -808,6 +871,7 @@ function changeCalendarMonth(delta) {
         calendarMonth.getMonth() + delta,
         1
     );
+
     renderBookingCalendar();
 }
 
@@ -889,6 +953,7 @@ async function loadPayments() {
 
         paymentCache = submissions.map(payment => {
             const booking = bookingMap.get(payment.booking_id);
+
             return {
                 ...payment,
                 profile:profileMap.get(payment.customer_id),
@@ -899,6 +964,7 @@ async function loadPayments() {
 
         renderPayments();
         updateStats();
+
     } catch (error) {
         console.error("Payment loading failed:",error);
         setTableMessage("paymentsTableBody",7,"Could not load payment submissions: " + error.message);
@@ -952,6 +1018,7 @@ async function reviewPayment(paymentId,decision) {
     if (!currentAdmin || !["approved","rejected"].includes(decision)) return;
 
     const payment = paymentCache.find(item => item.id === paymentId);
+
     if (!payment) {
         alert("Payment submission not found. Refresh the page.");
         return;
@@ -974,7 +1041,9 @@ async function reviewPayment(paymentId,decision) {
         );
 
         if (!confirmed) return;
+
         notes = prompt("Optional administrator verification note:","Payment verified against M-Pesa records.") || "";
+
     } else {
         notes = prompt("Enter the reason for rejecting this payment submission:") || "";
 
@@ -1016,8 +1085,7 @@ async function reviewPayment(paymentId,decision) {
         ? "Payment approved successfully. You can now issue the customer's receipt from Payment Verification."
         : "Payment submission rejected.");
 }
-
-/* RECEIPT MANAGEMENT */
+    /* RECEIPT MANAGEMENT */
 
 async function loadReceipts() {
     setTableMessage("receiptsTableBody",8,"Loading issued receipts...");
@@ -1033,6 +1101,7 @@ async function loadReceipts() {
         receiptCache = data || [];
         renderReceipts();
         renderPayments();
+
     } catch (error) {
         console.error("Receipt loading failed:",error);
         setTableMessage("receiptsTableBody",8,"Could not load receipts: " + error.message);
@@ -1062,6 +1131,7 @@ async function issueReceipt(paymentId) {
     if (!currentAdmin) return;
 
     const payment = paymentCache.find(item => item.id === paymentId);
+
     if (!payment) {
         alert("Payment details could not be found. Refresh the page.");
         return;
@@ -1124,9 +1194,11 @@ async function issueReceipt(paymentId) {
 
     if (error) {
         console.error("Receipt issue error:",error);
+
         alert(error.code === "23505"
             ? "A receipt already exists for this payment."
             : "Could not issue receipt: " + error.message);
+
         return;
     }
 
@@ -1134,7 +1206,11 @@ async function issueReceipt(paymentId) {
     renderReceipts();
     renderPayments();
 
-    alert("MaestroPay receipt issued successfully!\n\nReceipt Number: " + data.receipt_number + "\n\nThe customer can now access the receipt from My Receipts.");
+    alert(
+        "MaestroPay receipt issued successfully!\n\n" +
+        "Receipt Number: " + data.receipt_number + "\n\n" +
+        "The customer can now access the receipt from My Receipts."
+    );
 }
 
 /* RECEIPT VERIFICATION */
@@ -1174,6 +1250,7 @@ async function verifyAdminReceipt(number,token) {
 
 async function loadReviews() {
     const box = byId("reviewsList");
+
     if (!box || !currentAdmin) return;
 
     box.innerHTML = '<div class="empty">Loading reviews...</div>';
@@ -1217,8 +1294,10 @@ async function loadReviews() {
                             ${review.is_public ? "Public" : "Private"}
                         </span>
                     </div>
+
                     <p>${escapeHtml(review.review_text || "No written comment.")}</p>
                     <small>${escapeHtml(formatDate(review.created_at))}</small>
+
                     <div style="margin-top:10px">
                         <button
                             class="${review.is_public ? "danger-btn" : "primary-btn"}"
@@ -1277,6 +1356,7 @@ async function loadServices() {
                 <td class="service-price">${money(service.unit_price)}</td>
                 <td>${escapeHtml(String(service.pricing_unit || "").replace(/_/g," "))}</td>
             </tr>`).join("");
+
     } catch (error) {
         console.error("Service loading failed:",error);
         setTableMessage("servicesTableBody",3,"Could not load services: " + error.message);
@@ -1287,8 +1367,10 @@ async function loadServices() {
 
 function getCustomerDisplayName(customerId) {
     const profile = customerProfiles.get(customerId);
+
     if (profile?.full_name) return profile.full_name;
     if (profile?.username) return profile.username;
+
     return "Customer";
 }
 
@@ -1315,6 +1397,7 @@ function groupMessagesByCustomer() {
         if (!grouped.has(message.customer_id)) {
             grouped.set(message.customer_id,[]);
         }
+
         grouped.get(message.customer_id).push(message);
     });
 
@@ -1344,7 +1427,9 @@ async function loadMessages() {
 
         messagesCache = messages || [];
 
-        const customerIds = [...new Set(messagesCache.map(m => m.customer_id).filter(Boolean))];
+        const customerIds = [...new Set(
+            messagesCache.map(m => m.customer_id).filter(Boolean)
+        )];
 
         customerProfiles.clear();
 
@@ -1358,7 +1443,9 @@ async function loadMessages() {
             profiles.forEach(profile => customerProfiles.set(profile.id,profile));
         }
 
-        const messageIds = messagesCache.map(message => message.id).filter(Boolean);
+        const messageIds = messagesCache
+            .map(message => message.id)
+            .filter(Boolean);
 
         if (messageIds.length) {
             const { data:attachments,error:attachmentError } = await supabaseClient
@@ -1383,6 +1470,7 @@ async function loadMessages() {
                 ...message,
                 attachments:attachmentsByMessage.get(message.id) || []
             }));
+
         } else {
             messagesCache = messagesCache.map(message => ({
                 ...message,
@@ -1431,6 +1519,7 @@ function renderConversationList() {
                 No customer messages have been received yet.<br><br>
                 Messages sent from the customer dashboard will appear here.
             </div>`;
+
         return;
     }
 
@@ -1468,8 +1557,7 @@ function renderConversationList() {
             </button>`;
     }).join("");
 }
-
-function resetChatPanel() {
+    function resetChatPanel() {
     byId("chatCustomerName").textContent = "Select a conversation";
     byId("chatCustomerDetails").textContent = "Choose a customer to view their messages.";
     byId("chatMessageCount").textContent = "0 messages";
@@ -1606,6 +1694,7 @@ async function openConversation(customerId) {
 
                     ${message.message_body ? escapeHtml(message.message_body) : ""}
                     ${attachmentHtml}
+
                     <div class="attachment-actions">
                         <button class="danger-btn" onclick="deleteAdminMessage('${message.id}')">
                             Delete message and PDFs
@@ -1654,6 +1743,7 @@ async function deleteAdminMessage(id) {
         if (error) throw error;
 
         await loadMessages();
+
         alert("Message and PDF attachments deleted.");
 
     } catch (error) {
@@ -1695,11 +1785,14 @@ async function sendAdminReply() {
         if (error) throw error;
 
         byId("adminReplyText").value = "";
+
         await loadMessages();
+
         byId("replyStatus").textContent = "Reply sent successfully.";
 
     } catch (error) {
         console.error("Admin reply failed:",error);
+
         byId("replyStatus").textContent = "Could not send reply: " + error.message;
         alert("Could not send reply: " + error.message);
 
@@ -1736,6 +1829,7 @@ async function refreshDashboard() {
     await loadReceipts();
     await loadPayments();
     await loadServices();
+
     updateStats();
 }
 
@@ -1759,6 +1853,7 @@ supabaseClient.auth.onAuthStateChange((event,session) => {
         showLogin();
     }
 });
+
 </script>
 
 </body>
