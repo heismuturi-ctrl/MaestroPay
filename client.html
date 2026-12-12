@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -904,8 +903,7 @@
             history.appendChild(card);
         });
     }
-
-    async function loadCustomerMessages() {
+        async function loadCustomerMessages() {
         if (!currentUser) return;
 
         const history = $("customerMessageHistory");
@@ -1249,8 +1247,7 @@
 
     $("serviceSelect").addEventListener("change", updateTotal);
     $("serviceQuantity").addEventListener("input", updateTotal);
-
-    // BOOKING SUBMISSION
+        // BOOKING SUBMISSION
 
     $("bookingForm").addEventListener("submit", async event => {
         event.preventDefault();
@@ -1313,7 +1310,7 @@
             currentProfile.full_name = fullName;
             currentProfile.phone = phone;
 
-            const { error } = await client
+            const { data: newBooking, error: bookingError } = await client
                 .from("bookings")
                 .insert({
                     customer_id: currentUser.id,
@@ -1323,14 +1320,44 @@
                     unit_price: unitPrice,
                     status: "pending",
                     customer_notes: $("bookingNotes").value.trim() || null
+                })
+                .select("id, created_at")
+                .single();
+
+            if (bookingError) throw bookingError;
+
+            // Ask Supabase to notify every registered MaestroPay administrator.
+            // This RPC validates that the booking belongs to the signed-in customer.
+            const { data: notifiedAdminCount, error: notificationError } = await client
+                .rpc("maestropay_notify_admins_new_booking", {
+                    p_booking_id: newBooking.id
                 });
-
-            if (error) throw error;
-
-            showMessage($("bookingMessage"), "Your booking request has been submitted successfully. It is now awaiting admin review.", "success");
 
             $("bookingNotes").value = "";
             $("customerInstrument").value = "";
+
+            if (notificationError) {
+                console.error("Administrator notification error:", notificationError);
+                showMessage(
+                    $("bookingMessage"),
+                    "Your booking was submitted successfully and is awaiting admin review. However, the administrator alert could not be sent. Please contact MaestroPay if this is urgent.",
+                    "success"
+                );
+            } else if (Number(notifiedAdminCount) < 1) {
+                showMessage(
+                    $("bookingMessage"),
+                    "Your booking was submitted successfully and is awaiting admin review. No administrator account was found to receive the alert.",
+                    "success"
+                );
+            } else {
+                showMessage(
+                    $("bookingMessage"),
+                    "Your booking was submitted successfully. " + notifiedAdminCount +
+                    " administrator(s) have been notified, and your request is awaiting review.",
+                    "success"
+                );
+            }
+
             await loadBookings();
 
         } catch (error) {
