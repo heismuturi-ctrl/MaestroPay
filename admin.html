@@ -125,6 +125,30 @@ footer strong{color:var(--blue-light)}
 @media(max-width:950px){.sidebar{width:190px}.main{margin-left:190px;padding:20px}}
 @media(max-width:800px){.messages-layout{grid-template-columns:1fr}.conversation-list{max-height:260px}.chat-panel{min-height:500px}}
 @media(max-width:650px){.sidebar{position:relative;width:100%;height:auto;bottom:auto;border-right:none;border-bottom:1px solid var(--border)}.sidebar .brand{margin-bottom:20px}.sidebar nav{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}.sidebar-bottom{margin-top:15px}.main{margin-left:0;padding:18px}.stats{grid-template-columns:1fr}.login-card{padding:25px}.message-bubble{max-width:94%}}
+
+/* ADMIN NOTIFICATION BELL */
+.notification-wrap{position:relative;margin-left:auto}
+.notification-bell{position:relative;width:44px;height:44px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:white;display:grid;place-items:center;font-size:21px}
+.notification-bell:hover{background:#123763;border-color:#2865a1}
+.notification-badge{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#ff5263;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;border:2px solid var(--background)}
+.notification-badge.hidden{display:none!important}
+.notification-panel{position:absolute;top:54px;right:0;width:min(390px,calc(100vw - 36px));max-height:480px;overflow:hidden;background:#0b1c35;border:1px solid #28517d;border-radius:13px;box-shadow:0 18px 45px rgba(0,0,0,.45);z-index:30}
+.notification-panel.hidden{display:none!important}
+.notification-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px;border-bottom:1px solid var(--border)}
+.notification-panel-head strong{font-size:13px}
+.notification-panel-head button{border:0;background:transparent;color:var(--blue-light);font-size:11px;font-weight:700}
+.notification-list{overflow-y:auto;max-height:390px}
+.notification-item{display:block;width:100%;padding:13px 15px;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--border);color:white}
+.notification-item:hover{background:#102746}
+.notification-item.unread{background:#102746;border-left:3px solid var(--blue)}
+.notification-item strong{display:block;font-size:12px;margin-bottom:5px}
+.notification-item p{font-size:11px;color:#c3d5e9;line-height:1.6}
+.notification-item small{display:block;color:var(--muted);font-size:10px;margin-top:7px}
+.notification-empty{padding:25px 16px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
+@media(max-width:650px){.topbar{align-items:flex-start}.notification-wrap{order:2}.admin-profile{order:3}.notification-panel{right:-5px}}
+.delete-icon-btn{width:36px;height:36px;display:inline-grid;place-items:center;border:1px solid #87394a;border-radius:9px;background:#301521;color:#ff8190;font-size:16px;line-height:1;transition:.2s}
+.delete-icon-btn:hover{background:#571d2d;border-color:#ff5263;color:#fff}
+.delete-icon-btn:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 
@@ -185,6 +209,26 @@ footer strong{color:var(--blue-light)}
                 <h1 id="pageTitle">Dashboard Overview</h1>
                 <p>MaestroPay Administration Centre</p>
             </div>
+
+            <div class="notification-wrap">
+                <button type="button" class="notification-bell" id="notificationBell"
+                    aria-label="Open notifications" aria-expanded="false"
+                    onclick="toggleNotificationPanel()">
+                    🔔
+                    <span class="notification-badge hidden" id="notificationBadge">0</span>
+                </button>
+
+                <div class="notification-panel hidden" id="notificationPanel">
+                    <div class="notification-panel-head">
+                        <strong>Administrator Notifications</strong>
+                        <button type="button" onclick="markAllNotificationsRead()">Mark all read</button>
+                    </div>
+                    <div class="notification-list" id="notificationList">
+                        <div class="notification-empty">Loading notifications...</div>
+                    </div>
+                </div>
+            </div>
+
             <div class="admin-profile">
                 <div class="avatar" id="adminAvatar">A</div>
                 <div>
@@ -380,6 +424,8 @@ let receiptCache = [];
 let messagesCache = [];
 let selectedCustomerId = null;
 let customerProfiles = new Map();
+let adminNotificationsCache = [];
+let notificationRefreshTimer = null;
 
 
 /* =========================================================
@@ -512,6 +558,155 @@ function showPage(pageId, button) {
 
 
 /* =========================================================
+   ADMIN NOTIFICATIONS
+========================================================= */
+
+async function loadAdminNotifications() {
+    if (!currentAdmin) return;
+
+    const list = byId("notificationList");
+    if (list && !adminNotificationsCache.length) {
+        list.innerHTML = '<div class="notification-empty">Loading notifications...</div>';
+    }
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("notifications")
+            .select("id,recipient_id,recipient_role,notification_type,title,message,related_booking_id,read_at,created_at")
+            .eq("recipient_id", currentAdmin.id)
+            .eq("recipient_role", "admin")
+            .order("created_at", { ascending: false })
+            .limit(40);
+
+        if (error) throw error;
+
+        adminNotificationsCache = data || [];
+        renderAdminNotifications();
+
+    } catch (error) {
+        console.error("Admin notifications loading failed:", error);
+        if (list) {
+            list.innerHTML = `<div class="notification-empty">Could not load notifications.<br>${escapeHtml(error.message)}</div>`;
+        }
+    }
+}
+
+function renderAdminNotifications() {
+    const list = byId("notificationList");
+    const badge = byId("notificationBadge");
+    if (!list || !badge) return;
+
+    const unreadCount = adminNotificationsCache.filter(item => !item.read_at).length;
+
+    badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+    badge.classList.toggle("hidden", unreadCount === 0);
+
+    if (!adminNotificationsCache.length) {
+        list.innerHTML = '<div class="notification-empty">You have no notifications yet. New customer booking requests will appear here.</div>';
+        return;
+    }
+
+    list.innerHTML = adminNotificationsCache.map(item => `
+        <button type="button"
+            class="notification-item ${item.read_at ? "" : "unread"}"
+            onclick="openAdminNotification('${escapeHtml(item.id)}')">
+            <strong>${escapeHtml(item.title || "MaestroPay notification")}</strong>
+            <p>${escapeHtml(item.message || "")}</p>
+            <small>${escapeHtml(formatDate(item.created_at))}${item.read_at ? " · Read" : " · Unread"}</small>
+        </button>
+    `).join("");
+}
+
+async function toggleNotificationPanel() {
+    const panel = byId("notificationPanel");
+    const bell = byId("notificationBell");
+    if (!panel || !bell) return;
+
+    const willOpen = panel.classList.contains("hidden");
+    panel.classList.toggle("hidden", !willOpen);
+    bell.setAttribute("aria-expanded", String(willOpen));
+
+    if (willOpen) await loadAdminNotifications();
+}
+
+async function openAdminNotification(notificationId) {
+    const notification = adminNotificationsCache.find(item => item.id === notificationId);
+    if (!notification) return;
+
+    if (!notification.read_at) {
+        const { data, error } = await supabaseClient
+            .from("notifications")
+            .update({ read_at: new Date().toISOString() })
+            .eq("id", notificationId)
+            .eq("recipient_id", currentAdmin.id)
+            .select("id,read_at")
+            .maybeSingle();
+
+        if (error) {
+            console.error("Could not mark notification as read:", error);
+            alert("Could not mark notification as read: " + error.message);
+        } else if (data) {
+            notification.read_at = data.read_at;
+        }
+    }
+
+    renderAdminNotifications();
+    byId("notificationPanel").classList.add("hidden");
+    byId("notificationBell").setAttribute("aria-expanded", "false");
+
+    if (notification.related_booking_id) {
+        showPage("bookings", null);
+    }
+}
+
+async function markAllNotificationsRead() {
+    if (!currentAdmin) return;
+
+    const unreadIds = adminNotificationsCache
+        .filter(item => !item.read_at)
+        .map(item => item.id);
+
+    if (!unreadIds.length) return;
+
+    const { error } = await supabaseClient
+        .from("notifications")
+        .update({ read_at: new Date().toISOString() })
+        .in("id", unreadIds)
+        .eq("recipient_id", currentAdmin.id)
+        .eq("recipient_role", "admin");
+
+    if (error) {
+        alert("Could not mark notifications as read: " + error.message);
+        return;
+    }
+
+    await loadAdminNotifications();
+}
+
+function startAdminNotificationPolling() {
+    if (notificationRefreshTimer) clearInterval(notificationRefreshTimer);
+    loadAdminNotifications();
+
+    notificationRefreshTimer = setInterval(() => {
+        if (currentAdmin) loadAdminNotifications();
+    }, 30000);
+}
+
+function stopAdminNotificationPolling() {
+    if (notificationRefreshTimer) {
+        clearInterval(notificationRefreshTimer);
+        notificationRefreshTimer = null;
+    }
+
+    adminNotificationsCache = [];
+    renderAdminNotifications();
+
+    byId("notificationPanel")?.classList.add("hidden");
+    byId("notificationBell")?.setAttribute("aria-expanded", "false");
+}
+
+
+/* =========================================================
    ADMIN AUTHENTICATION
 ========================================================= */
 
@@ -545,9 +740,11 @@ async function verifyAdminAndOpen(session) {
     byId("adminAvatar").textContent = (email.charAt(0) || "A").toUpperCase();
 
     await refreshDashboard();
+    startAdminNotificationPolling();
 }
 
 function showLogin(message = "", isError = false) {
+    stopAdminNotificationPolling();
     currentAdmin = null;
     selectedCustomerId = null;
     messagesCache = [];
@@ -574,9 +771,11 @@ byId("adminLoginForm").addEventListener("submit", async event => {
         if (error) throw error;
 
         await verifyAdminAndOpen(data.session);
+
     } catch (error) {
         console.error(error);
         showMessage(error.message || "Unable to sign in.", true);
+
     } finally {
         button.disabled = false;
         button.textContent = "Sign In Securely";
@@ -650,6 +849,7 @@ async function loadBookings() {
         renderBookings();
         renderRecentBookings();
         updateStats();
+
     } catch (error) {
         console.error("Booking loading failed:",error);
         setTableMessage("bookingsTableBody",7,"Could not load bookings: " + error.message);
@@ -691,6 +891,12 @@ function renderBookings() {
             actions = `<span class="info-note">No action available</span>`;
         }
 
+        const deleteButton = `
+            <button type="button" class="delete-icon-btn"
+                title="Permanently delete this booking and all related records"
+                aria-label="Delete booking"
+                onclick="deleteBooking('${escapeHtml(booking.id)}')">🗑</button>`;
+
         return `
             <tr>
                 <td><strong>${escapeHtml(customer)}</strong><br><small>${escapeHtml(booking.profile?.phone || "")}</small></td>
@@ -699,7 +905,7 @@ function renderBookings() {
                 <td>${Number(booking.quantity || 0)}</td>
                 <td>${money(calculateBookingAmount(booking))}</td>
                 <td>${niceStatus(status)}</td>
-                <td>${actions}</td>
+                <td><div class="action-group">${actions}${deleteButton}</div></td>
             </tr>`;
     }).join("");
 }
@@ -720,6 +926,53 @@ function renderRecentBookings() {
             <td>${money(calculateBookingAmount(booking))}</td>
             <td>${niceStatus(booking.status)}</td>
         </tr>`).join("");
+}
+
+async function deleteBooking(id) {
+    if (!currentAdmin) return;
+
+    const booking = bookingsCache.find(item => item.id === id);
+    if (!booking) {
+        alert("Booking could not be found. Refresh the page.");
+        return;
+    }
+
+    const customerName = booking.profile?.full_name || booking.profile?.username || "Customer";
+    const serviceName = booking.service?.name || "Service unavailable";
+
+    const confirmed = confirm(
+        "PERMANENTLY DELETE THIS BOOKING?\n\n" +
+        "Customer: " + customerName + "\n" +
+        "Service: " + serviceName + "\n" +
+        "Booking status: " + String(booking.status || "pending") + "\n\n" +
+        "This will permanently delete the booking and all records linked to it, " +
+        "including payment submissions, issued receipts, booking history, notifications and customer reviews.\n\n" +
+        "This action cannot be undone. Continue?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+        const { data, error } = await supabaseClient.rpc(
+            "maestropay_delete_booking",
+            { p_booking_id: id }
+        );
+
+        if (error) throw error;
+
+        if (!data || data.success !== true) {
+            throw new Error("The database did not confirm that the booking was deleted.");
+        }
+
+        await refreshDashboard();
+        await loadAdminNotifications();
+
+        alert("The booking and its associated records have been permanently deleted.");
+
+    } catch (error) {
+        console.error("Booking deletion failed:", error);
+        alert("Could not delete this booking: " + error.message);
+    }
 }
 
 async function updateBookingStatus(id,status) {
@@ -784,6 +1037,7 @@ async function loadPayments() {
 
         paymentCache = submissions.map(payment => {
             const booking = bookingMap.get(payment.booking_id);
+
             return {
                 ...payment,
                 profile:profileMap.get(payment.customer_id),
@@ -794,6 +1048,7 @@ async function loadPayments() {
 
         renderPayments();
         updateStats();
+
     } catch (error) {
         console.error("Payment loading failed:",error);
         setTableMessage("paymentsTableBody",7,"Could not load payment submissions: " + error.message);
@@ -869,13 +1124,17 @@ async function reviewPayment(paymentId,decision) {
         );
 
         if (!confirmed) return;
+
         notes = prompt("Optional administrator verification note:","Payment verified against M-Pesa records.") || "";
+
     } else {
         notes = prompt("Enter the reason for rejecting this payment submission:") || "";
+
         if (!notes.trim()) {
             alert("Please enter a reason before rejecting the payment.");
             return;
         }
+
         if (!confirm("Confirm rejection of this payment submission?")) return;
     }
 
@@ -901,17 +1160,6 @@ async function reviewPayment(paymentId,decision) {
         alert("This payment may already have been reviewed. Refresh the dashboard and check its current status.");
         await refreshDashboard();
         return;
-    }
-
-    if (decision === "approved") {
-        const { error:bookingError } = await supabaseClient
-            .from("bookings")
-            .update({status:"paid",updated_at:new Date().toISOString()})
-            .eq("id",payment.booking_id);
-
-        if (bookingError) {
-            alert("The payment was approved, but the booking status could not be updated: " + bookingError.message);
-        }
     }
 
     await refreshDashboard();
@@ -940,6 +1188,7 @@ async function loadReceipts() {
         receiptCache = data || [];
         renderReceipts();
         renderPayments();
+
     } catch (error) {
         console.error("Receipt loading failed:",error);
         setTableMessage("receiptsTableBody",7,"Could not load receipts: " + error.message);
@@ -979,6 +1228,7 @@ async function issueReceipt(paymentId) {
     }
 
     const existingReceipt = receiptCache.find(r => r.payment_submission_id === paymentId);
+
     if (existingReceipt) {
         alert("A receipt has already been issued.\n\nReceipt number: " + existingReceipt.receipt_number);
         return;
@@ -1029,9 +1279,11 @@ async function issueReceipt(paymentId) {
 
     if (error) {
         console.error("Receipt issue error:",error);
+
         alert(error.code === "23505"
             ? "A receipt already exists for this payment."
             : "Could not issue receipt: " + error.message);
+
         return;
     }
 
@@ -1071,6 +1323,7 @@ async function loadServices() {
                 <td class="service-price">${money(service.unit_price)}</td>
                 <td>${escapeHtml(String(service.pricing_unit || "").replace(/_/g," "))}</td>
             </tr>`).join("");
+
     } catch (error) {
         console.error("Service loading failed:",error);
         setTableMessage("servicesTableBody",3,"Could not load services: " + error.message);
@@ -1080,12 +1333,6 @@ async function loadServices() {
 
 /* =========================================================
    CUSTOMER MESSAGING SYSTEM
-   Supports:
-   - Customer text messages
-   - Multiple PDFs per message
-   - PDFs stored in message_attachments
-   - Older attachments stored in messages.attachment_path
-   - Open PDF and Download PDF links
 ========================================================= */
 
 function getCustomerDisplayName(customerId) {
@@ -1118,6 +1365,7 @@ function groupMessagesByCustomer() {
         if (!grouped.has(message.customer_id)) {
             grouped.set(message.customer_id,[]);
         }
+
         grouped.get(message.customer_id).push(message);
     });
 
@@ -1138,7 +1386,6 @@ async function loadMessages() {
         <div class="conversation-empty">Loading customer conversations...</div>`;
 
     try {
-        /* First load all messages */
         const { data:messages,error:messageError } = await supabaseClient
             .from("messages")
             .select("*")
@@ -1148,7 +1395,6 @@ async function loadMessages() {
 
         messagesCache = messages || [];
 
-        /* Then load the customer profiles */
         const customerIds = [...new Set(messagesCache.map(m => m.customer_id).filter(Boolean))];
 
         customerProfiles.clear();
@@ -1163,11 +1409,6 @@ async function loadMessages() {
             profiles.forEach(profile => customerProfiles.set(profile.id,profile));
         }
 
-        /*
-           NEW UPDATE:
-           Load all PDF attachment records from message_attachments.
-           Each attachment is connected to its parent message through message_id.
-        */
         const messageIds = messagesCache.map(message => message.id).filter(Boolean);
 
         if (messageIds.length) {
@@ -1193,6 +1434,7 @@ async function loadMessages() {
                 ...message,
                 attachments:attachmentsByMessage.get(message.id) || []
             }));
+
         } else {
             messagesCache = messagesCache.map(message => ({
                 ...message,
@@ -1204,6 +1446,7 @@ async function loadMessages() {
 
         if (selectedCustomerId && messagesCache.some(m => m.customer_id === selectedCustomerId)) {
             await openConversation(selectedCustomerId);
+
         } else if (selectedCustomerId) {
             selectedCustomerId = null;
             resetChatPanel();
@@ -1260,6 +1503,7 @@ function renderConversationList() {
 
         if (attachmentCount) {
             preview += ` · ${attachmentCount} PDF attachment${attachmentCount === 1 ? "" : "s"}`;
+
         } else if (latest?.attachment_name) {
             preview += " · PDF: " + latest.attachment_name;
         }
@@ -1295,11 +1539,6 @@ function resetChatPanel() {
     byId("replyStatus").textContent = "Select a conversation to reply.";
 }
 
-/*
-   Creates secure, temporary links for an attachment.
-   The Open link displays the PDF.
-   The Download link requests a file download with its original filename.
-*/
 async function createAttachmentLinks(filePath,fileName) {
     const safeName = fileName || "Customer PDF";
 
@@ -1370,10 +1609,6 @@ async function openConversation(customerId) {
         const isAdmin = message.sender_role === "admin";
         let attachmentHtml = "";
 
-        /*
-           NEW: Render every PDF from message_attachments.
-           A single message can now display several separate PDFs.
-        */
         const attachments = message.attachments || [];
 
         for (const attachment of attachments) {
@@ -1396,11 +1631,6 @@ async function openConversation(customerId) {
             }
         }
 
-        /*
-           BACKWARD COMPATIBILITY:
-           Also support older messages that stored the PDF path directly
-           in messages.attachment_path.
-        */
         if (message.attachment_path) {
             try {
                 const links = await createAttachmentLinks(
