@@ -63,6 +63,41 @@
         }
         .field input:focus,.field select:focus,.field textarea:focus { border-color:var(--red); }
         .field textarea { resize:vertical; min-height:90px; }
+
+        /* PASSWORD SHOW / HIDE */
+        .password-wrapper {
+            position:relative;
+            display:flex;
+            align-items:center;
+        }
+        .password-wrapper input {
+            padding-right:52px;
+        }
+        .password-toggle {
+            position:absolute;
+            right:12px;
+            top:50%;
+            transform:translateY(-50%);
+            width:34px;
+            height:34px;
+            display:grid;
+            place-items:center;
+            background:transparent;
+            border:none;
+            color:#a1a1a1;
+            font-size:19px;
+            padding:0;
+            border-radius:6px;
+        }
+        .password-toggle:hover {
+            color:white;
+            background:#252525;
+        }
+        .password-toggle:focus-visible {
+            outline:2px solid var(--red);
+            outline-offset:2px;
+        }
+
         .primary-btn {
             width:100%; border:none; padding:14px; border-radius:9px;
             background:var(--red); color:white; font-weight:800; transition:.2s;
@@ -216,7 +251,10 @@
                 </div>
                 <div class="field">
                     <label for="loginPassword">Password</label>
-                    <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                    <div class="password-wrapper">
+                        <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                        <button type="button" class="password-toggle" data-password="loginPassword" aria-label="Show password" aria-pressed="false">👁</button>
+                    </div>
                 </div>
                 <button class="primary-btn" id="loginButton" type="submit">Sign In</button>
                 <button class="link-btn" id="forgotPassword" type="button">Forgot password?</button>
@@ -241,7 +279,10 @@
                 </div>
                 <div class="field">
                     <label for="signupPassword">Password</label>
-                    <input type="password" id="signupPassword" placeholder="Create a strong password" minlength="8" required>
+                    <div class="password-wrapper">
+                        <input type="password" id="signupPassword" placeholder="Create a strong password" minlength="8" required>
+                        <button type="button" class="password-toggle" data-password="signupPassword" aria-label="Show password" aria-pressed="false">👁</button>
+                    </div>
                 </div>
                 <p class="notice">Password must contain at least 8 characters, one uppercase letter, one number and one special character.</p>
                 <button class="primary-btn" id="signupButton" type="submit">Create My Account</button>
@@ -405,7 +446,6 @@
     const MESSAGE_BUCKET = "customer-message-pdfs";
     const MAX_PDF_SIZE = 10 * 1024 * 1024;
 
-    // Always use the actual customer portal URL for email confirmation.
     const CUSTOMER_PORTAL_URL =
         "https://heismuturi-ctrl.github.io/MaestroPay/client.html";
 
@@ -427,6 +467,36 @@
     let currentProfile = null;
     let services = [];
 
+    // PASSWORD VISIBILITY BUTTONS
+    document.querySelectorAll(".password-toggle").forEach(button => {
+        button.addEventListener("click", () => {
+            const passwordInput = $(button.dataset.password);
+
+            if (!passwordInput) return;
+
+            const shouldShow = passwordInput.type === "password";
+
+            passwordInput.type = shouldShow ? "text" : "password";
+            button.textContent = shouldShow ? "🙈" : "👁";
+            button.setAttribute("aria-label", shouldShow ? "Hide password" : "Show password");
+            button.setAttribute("aria-pressed", String(shouldShow));
+        });
+    });
+
+    function resetPasswordVisibility() {
+        document.querySelectorAll(".password-toggle").forEach(button => {
+            const passwordInput = $(button.dataset.password);
+
+            if (passwordInput) {
+                passwordInput.type = "password";
+            }
+
+            button.textContent = "👁";
+            button.setAttribute("aria-label", "Show password");
+            button.setAttribute("aria-pressed", "false");
+        });
+    }
+
     function showMessage(element, message, type = "") {
         element.textContent = message;
         element.className = "message" + (type ? " " + type : "");
@@ -446,6 +516,7 @@
         $("signupTab").classList.remove("active");
         $("authTitle").textContent = "Welcome Back";
         $("authDescription").textContent = "Sign in to access your MaestroPay customer account.";
+        resetPasswordVisibility();
         showMessage($("authMessage"), message, type);
     }
 
@@ -456,6 +527,7 @@
         $("loginTab").classList.remove("active");
         $("authTitle").textContent = "Create Your Account";
         $("authDescription").textContent = "Register to book and manage your music services.";
+        resetPasswordVisibility();
         showMessage($("authMessage"), "");
     }
 
@@ -1061,7 +1133,7 @@
         }
     }
 
-    // ACCOUNT CREATION WITH THE CORRECT EMAIL CONFIRMATION REDIRECT
+    // ACCOUNT CREATION WITH EMAIL CONFIRMATION REDIRECT
 
     $("signupForm").addEventListener("submit", async event => {
         event.preventDefault();
@@ -1288,11 +1360,11 @@
         $("customerMessageForm").reset();
         $("selectedPdfList").replaceChildren();
         $("customerMessageHistory").replaceChildren();
+        resetPasswordVisibility();
         showLogin();
     });
 
     // EMAIL CONFIRMATION HANDLING
-    // After a successful signup confirmation, show the login screen.
 
     async function startPortal() {
         try {
@@ -1323,7 +1395,6 @@
                 currentUser = null;
                 currentProfile = null;
 
-                // Remove confirmation tokens from the visible address bar.
                 window.history.replaceState(
                     {},
                     document.title,
@@ -1341,8 +1412,6 @@
                 return;
             }
 
-            // Also handle confirmation links that return an access token
-            // without the expected signup type parameter.
             const hasAuthTokens =
                 hashParameters.has("access_token") ||
                 hashParameters.has("error_description");
@@ -1358,7 +1427,7 @@
 
                 showLogin(
                     "Email confirmation could not be completed: " +
-                    decodeURIComponent(confirmationError.replace(/\+/g, " ")),
+                    confirmationError.replace(/\+/g, " "),
                     "error"
                 );
 
