@@ -36,6 +36,17 @@ button{cursor:pointer}
 .danger-btn{border:1px solid #87394a;background:transparent;color:#ff8190;padding:9px 13px;border-radius:8px;font-size:12px}
 .danger-btn:hover{background:#481c2b}
 .info-note{color:var(--muted);font-size:12px;line-height:1.7;margin-top:15px}
+.calendar-head,.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.calendar-head{margin-bottom:6px}
+.calendar-head span{text-align:center;color:var(--muted);font-size:10px;padding:7px}
+.calendar-day{background:#07162b;border:1px solid var(--border);border-radius:8px;min-height:82px;padding:7px;overflow-wrap:anywhere}
+.calendar-day strong{color:var(--blue-light);font-size:11px}
+.calendar-day small{display:block;color:var(--muted);font-size:9px;margin-top:5px}
+.schedule-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.schedule-fields input{min-width:0;width:100%;background:#061226;color:white;border:1px solid var(--border);border-radius:6px;padding:7px;font-size:10px}
+.review-card{background:#07162b;border:1px solid var(--border);border-radius:10px;padding:15px;margin:12px 0}
+.review-stars{color:#ffc45c;font-size:14px}
+.review-card p{font-size:12px;line-height:1.7;margin:8px 0}
 .login-note{margin-top:18px;color:var(--muted);font-size:11px;line-height:1.7}
 .dashboard{display:none;min-height:100vh}
 .sidebar{width:245px;background:var(--sidebar);border-right:1px solid var(--border);position:fixed;top:0;bottom:0;left:0;padding:25px 17px;overflow-y:auto;z-index:10}
@@ -125,30 +136,6 @@ footer strong{color:var(--blue-light)}
 @media(max-width:950px){.sidebar{width:190px}.main{margin-left:190px;padding:20px}}
 @media(max-width:800px){.messages-layout{grid-template-columns:1fr}.conversation-list{max-height:260px}.chat-panel{min-height:500px}}
 @media(max-width:650px){.sidebar{position:relative;width:100%;height:auto;bottom:auto;border-right:none;border-bottom:1px solid var(--border)}.sidebar .brand{margin-bottom:20px}.sidebar nav{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}.sidebar-bottom{margin-top:15px}.main{margin-left:0;padding:18px}.stats{grid-template-columns:1fr}.login-card{padding:25px}.message-bubble{max-width:94%}}
-
-/* ADMIN NOTIFICATION BELL */
-.notification-wrap{position:relative;margin-left:auto}
-.notification-bell{position:relative;width:44px;height:44px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:white;display:grid;place-items:center;font-size:21px}
-.notification-bell:hover{background:#123763;border-color:#2865a1}
-.notification-badge{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#ff5263;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;border:2px solid var(--background)}
-.notification-badge.hidden{display:none!important}
-.notification-panel{position:absolute;top:54px;right:0;width:min(390px,calc(100vw - 36px));max-height:480px;overflow:hidden;background:#0b1c35;border:1px solid #28517d;border-radius:13px;box-shadow:0 18px 45px rgba(0,0,0,.45);z-index:30}
-.notification-panel.hidden{display:none!important}
-.notification-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px;border-bottom:1px solid var(--border)}
-.notification-panel-head strong{font-size:13px}
-.notification-panel-head button{border:0;background:transparent;color:var(--blue-light);font-size:11px;font-weight:700}
-.notification-list{overflow-y:auto;max-height:390px}
-.notification-item{display:block;width:100%;padding:13px 15px;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--border);color:white}
-.notification-item:hover{background:#102746}
-.notification-item.unread{background:#102746;border-left:3px solid var(--blue)}
-.notification-item strong{display:block;font-size:12px;margin-bottom:5px}
-.notification-item p{font-size:11px;color:#c3d5e9;line-height:1.6}
-.notification-item small{display:block;color:var(--muted);font-size:10px;margin-top:7px}
-.notification-empty{padding:25px 16px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
-@media(max-width:650px){.topbar{align-items:flex-start}.notification-wrap{order:2}.admin-profile{order:3}.notification-panel{right:-5px}}
-.delete-icon-btn{width:36px;height:36px;display:inline-grid;place-items:center;border:1px solid #87394a;border-radius:9px;background:#301521;color:#ff8190;font-size:16px;line-height:1;transition:.2s}
-.delete-icon-btn:hover{background:#571d2d;border-color:#ff5263;color:#fff}
-.delete-icon-btn:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 
@@ -194,6 +181,7 @@ footer strong{color:var(--blue-light)}
             <button class="nav-item" onclick="showPage('bookings',this)">♫ Booking Requests</button>
             <button class="nav-item" onclick="showPage('payments',this)">◈ Payment Verification</button>
             <button class="nav-item" onclick="showPage('receipts',this)">▤ Receipts</button>
+            <button class="nav-item" onclick="showPage('reviews',this)">★ Customer Reviews</button>
             <button class="nav-item" onclick="showPage('services',this)">⚙ Services & Prices</button>
             <button class="nav-item" onclick="showPage('messages',this)">✉ Customer Messages</button>
         </nav>
@@ -209,26 +197,6 @@ footer strong{color:var(--blue-light)}
                 <h1 id="pageTitle">Dashboard Overview</h1>
                 <p>MaestroPay Administration Centre</p>
             </div>
-
-            <div class="notification-wrap">
-                <button type="button" class="notification-bell" id="notificationBell"
-                    aria-label="Open notifications" aria-expanded="false"
-                    onclick="toggleNotificationPanel()">
-                    🔔
-                    <span class="notification-badge hidden" id="notificationBadge">0</span>
-                </button>
-
-                <div class="notification-panel hidden" id="notificationPanel">
-                    <div class="notification-panel-head">
-                        <strong>Administrator Notifications</strong>
-                        <button type="button" onclick="markAllNotificationsRead()">Mark all read</button>
-                    </div>
-                    <div class="notification-list" id="notificationList">
-                        <div class="notification-empty">Loading notifications...</div>
-                    </div>
-                </div>
-            </div>
-
             <div class="admin-profile">
                 <div class="avatar" id="adminAvatar">A</div>
                 <div>
@@ -289,7 +257,12 @@ footer strong{color:var(--blue-light)}
                         <tbody id="bookingsTableBody"><tr><td colspan="7" class="empty">Sign in to load bookings.</td></tr></tbody>
                     </table>
                 </div>
-                <p class="info-note">Approve or reject customer booking requests after reviewing the requested service, instrument and details. Approved bookings can proceed to the Stack Hero payment page.</p>
+                <p class="info-note">Approve or reject requests. For approved bookings, assign the confirmed appointment date and time using the schedule controls. Appointments with a scheduled date appear on the calendar below.</p>
+            </div>
+            <div class="section">
+                <div class="section-heading"><h2>Booking Calendar</h2><div class="action-group"><button class="secondary-btn" onclick="changeCalendarMonth(-1)">Previous</button><strong id="calendarMonthLabel"></strong><button class="secondary-btn" onclick="changeCalendarMonth(1)">Next</button></div></div>
+                <div class="calendar-head"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+                <div class="calendar-grid" id="bookingCalendar"></div>
             </div>
         </section>
 
@@ -318,10 +291,21 @@ footer strong{color:var(--blue-light)}
                 <p class="info-note">Receipts issued after payment approval are stored in Supabase and are available to the customer in their MaestroPay dashboard.</p>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>Receipt Number</th><th>Customer</th><th>Service</th><th>Amount</th><th>M-Pesa Code</th><th>Payment Date</th><th>Issued Date</th></tr></thead>
-                        <tbody id="receiptsTableBody"><tr><td colspan="7" class="empty">Receipts will appear here after they are issued.</td></tr></tbody>
+                        <thead><tr><th>Receipt Number</th><th>Customer</th><th>Service</th><th>Amount</th><th>M-Pesa Code</th><th>Payment Date</th><th>Issued Date</th><th>Verification</th></tr></thead>
+                        <tbody id="receiptsTableBody"><tr><td colspan="8" class="empty">Receipts will appear here after they are issued.</td></tr></tbody>
                     </table>
                 </div>
+            </div>
+        </section>
+
+        <section class="page-content" id="reviews">
+            <div class="section">
+                <div class="section-heading">
+                    <h2>Customer Reviews</h2>
+                    <button class="secondary-btn" onclick="loadReviews()">Refresh Reviews</button>
+                </div>
+                <p class="info-note">Review customer feedback and control which reviews are publicly visible.</p>
+                <div id="reviewsList"><div class="empty">No reviews loaded.</div></div>
             </div>
         </section>
 
@@ -403,10 +387,6 @@ footer strong{color:var(--blue-light)}
 <script>
 "use strict";
 
-/* =========================================================
-   MAESTROPAY CONFIGURATION
-========================================================= */
-
 const SUPABASE_URL = "https://ppexatnnimjgfmrdlvbm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bG6ADXBWl8aNB200DOwZAg_GYrHJY3U";
 const STACK_HERO_PAYMENT_LINK = "https://stackhero.co.ke/pay/9bwbf7ljl8ft";
@@ -424,13 +404,7 @@ let receiptCache = [];
 let messagesCache = [];
 let selectedCustomerId = null;
 let customerProfiles = new Map();
-let adminNotificationsCache = [];
-let notificationRefreshTimer = null;
-
-
-/* =========================================================
-   GENERAL HELPERS
-========================================================= */
+let calendarMonth = new Date();
 
 const byId = id => document.getElementById(id);
 
@@ -465,7 +439,7 @@ function formatDate(value) {
 
 function niceStatus(status) {
     const value = String(status || "pending").toLowerCase();
-    const allowed = ["pending", "approved", "rejected", "paid"];
+    const allowed = ["pending", "approved", "rejected", "paid", "completed"];
     const cssClass = allowed.includes(value) ? value : "pending";
 
     return `<span class="status ${cssClass}">${escapeHtml(value.replace(/_/g," "))}</span>`;
@@ -492,11 +466,6 @@ function calculateBookingAmount(booking) {
     return Number(booking.quantity || 0) * Number(booking.unit_price || 0);
 }
 
-
-/* =========================================================
-   KENYA CLOCK
-========================================================= */
-
 function updateKenyaClock() {
     const clock = byId("kenyaClock");
     if (!clock) return;
@@ -518,11 +487,6 @@ function updateKenyaClock() {
 updateKenyaClock();
 setInterval(updateKenyaClock, 1000);
 
-
-/* =========================================================
-   PAGE NAVIGATION
-========================================================= */
-
 function showPage(pageId, button) {
     document.querySelectorAll(".page-content").forEach(page => page.classList.remove("active"));
     document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
@@ -543,6 +507,7 @@ function showPage(pageId, button) {
         bookings:"Booking Requests",
         payments:"Payment Verification",
         receipts:"Receipt Management",
+        reviews:"Customer Reviews",
         services:"Services & Prices",
         messages:"Customer Messages"
     };
@@ -552,163 +517,10 @@ function showPage(pageId, button) {
     if (pageId === "bookings") loadBookings();
     if (pageId === "payments") loadPayments();
     if (pageId === "receipts") loadReceipts();
+    if (pageId === "reviews") loadReviews();
     if (pageId === "services") loadServices();
     if (pageId === "messages") loadMessages();
 }
-
-
-/* =========================================================
-   ADMIN NOTIFICATIONS
-========================================================= */
-
-async function loadAdminNotifications() {
-    if (!currentAdmin) return;
-
-    const list = byId("notificationList");
-    if (list && !adminNotificationsCache.length) {
-        list.innerHTML = '<div class="notification-empty">Loading notifications...</div>';
-    }
-
-    try {
-        const { data, error } = await supabaseClient
-            .from("notifications")
-            .select("id,recipient_id,recipient_role,notification_type,title,message,related_booking_id,read_at,created_at")
-            .eq("recipient_id", currentAdmin.id)
-            .eq("recipient_role", "admin")
-            .order("created_at", { ascending: false })
-            .limit(40);
-
-        if (error) throw error;
-
-        adminNotificationsCache = data || [];
-        renderAdminNotifications();
-
-    } catch (error) {
-        console.error("Admin notifications loading failed:", error);
-        if (list) {
-            list.innerHTML = `<div class="notification-empty">Could not load notifications.<br>${escapeHtml(error.message)}</div>`;
-        }
-    }
-}
-
-function renderAdminNotifications() {
-    const list = byId("notificationList");
-    const badge = byId("notificationBadge");
-    if (!list || !badge) return;
-
-    const unreadCount = adminNotificationsCache.filter(item => !item.read_at).length;
-
-    badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
-    badge.classList.toggle("hidden", unreadCount === 0);
-
-    if (!adminNotificationsCache.length) {
-        list.innerHTML = '<div class="notification-empty">You have no notifications yet. New customer booking requests will appear here.</div>';
-        return;
-    }
-
-    list.innerHTML = adminNotificationsCache.map(item => `
-        <button type="button"
-            class="notification-item ${item.read_at ? "" : "unread"}"
-            onclick="openAdminNotification('${escapeHtml(item.id)}')">
-            <strong>${escapeHtml(item.title || "MaestroPay notification")}</strong>
-            <p>${escapeHtml(item.message || "")}</p>
-            <small>${escapeHtml(formatDate(item.created_at))}${item.read_at ? " · Read" : " · Unread"}</small>
-        </button>
-    `).join("");
-}
-
-async function toggleNotificationPanel() {
-    const panel = byId("notificationPanel");
-    const bell = byId("notificationBell");
-    if (!panel || !bell) return;
-
-    const willOpen = panel.classList.contains("hidden");
-    panel.classList.toggle("hidden", !willOpen);
-    bell.setAttribute("aria-expanded", String(willOpen));
-
-    if (willOpen) await loadAdminNotifications();
-}
-
-async function openAdminNotification(notificationId) {
-    const notification = adminNotificationsCache.find(item => item.id === notificationId);
-    if (!notification) return;
-
-    if (!notification.read_at) {
-        const { data, error } = await supabaseClient
-            .from("notifications")
-            .update({ read_at: new Date().toISOString() })
-            .eq("id", notificationId)
-            .eq("recipient_id", currentAdmin.id)
-            .select("id,read_at")
-            .maybeSingle();
-
-        if (error) {
-            console.error("Could not mark notification as read:", error);
-            alert("Could not mark notification as read: " + error.message);
-        } else if (data) {
-            notification.read_at = data.read_at;
-        }
-    }
-
-    renderAdminNotifications();
-    byId("notificationPanel").classList.add("hidden");
-    byId("notificationBell").setAttribute("aria-expanded", "false");
-
-    if (notification.related_booking_id) {
-        showPage("bookings", null);
-    }
-}
-
-async function markAllNotificationsRead() {
-    if (!currentAdmin) return;
-
-    const unreadIds = adminNotificationsCache
-        .filter(item => !item.read_at)
-        .map(item => item.id);
-
-    if (!unreadIds.length) return;
-
-    const { error } = await supabaseClient
-        .from("notifications")
-        .update({ read_at: new Date().toISOString() })
-        .in("id", unreadIds)
-        .eq("recipient_id", currentAdmin.id)
-        .eq("recipient_role", "admin");
-
-    if (error) {
-        alert("Could not mark notifications as read: " + error.message);
-        return;
-    }
-
-    await loadAdminNotifications();
-}
-
-function startAdminNotificationPolling() {
-    if (notificationRefreshTimer) clearInterval(notificationRefreshTimer);
-    loadAdminNotifications();
-
-    notificationRefreshTimer = setInterval(() => {
-        if (currentAdmin) loadAdminNotifications();
-    }, 30000);
-}
-
-function stopAdminNotificationPolling() {
-    if (notificationRefreshTimer) {
-        clearInterval(notificationRefreshTimer);
-        notificationRefreshTimer = null;
-    }
-
-    adminNotificationsCache = [];
-    renderAdminNotifications();
-
-    byId("notificationPanel")?.classList.add("hidden");
-    byId("notificationBell")?.setAttribute("aria-expanded", "false");
-}
-
-
-/* =========================================================
-   ADMIN AUTHENTICATION
-========================================================= */
 
 async function verifyAdminAndOpen(session) {
     if (!session?.user) {
@@ -740,11 +552,9 @@ async function verifyAdminAndOpen(session) {
     byId("adminAvatar").textContent = (email.charAt(0) || "A").toUpperCase();
 
     await refreshDashboard();
-    startAdminNotificationPolling();
 }
 
 function showLogin(message = "", isError = false) {
-    stopAdminNotificationPolling();
     currentAdmin = null;
     selectedCustomerId = null;
     messagesCache = [];
@@ -771,11 +581,9 @@ byId("adminLoginForm").addEventListener("submit", async event => {
         if (error) throw error;
 
         await verifyAdminAndOpen(data.session);
-
     } catch (error) {
         console.error(error);
         showMessage(error.message || "Unable to sign in.", true);
-
     } finally {
         button.disabled = false;
         button.textContent = "Sign In Securely";
@@ -794,11 +602,6 @@ async function logout() {
     byId("adminLoginForm").reset();
 }
 
-
-/* =========================================================
-   RELATED DATABASE RECORDS
-========================================================= */
-
 async function fetchRelatedRows(table, columns, ids) {
     const uniqueIds = [...new Set((ids || []).filter(Boolean))];
     if (!uniqueIds.length) return [];
@@ -812,10 +615,7 @@ async function fetchRelatedRows(table, columns, ids) {
     return data || [];
 }
 
-
-/* =========================================================
-   BOOKING REQUESTS
-========================================================= */
+/* BOOKING REQUESTS */
 
 async function loadBookings() {
     setTableMessage("bookingsTableBody",7,"Loading booking requests...");
@@ -848,8 +648,8 @@ async function loadBookings() {
 
         renderBookings();
         renderRecentBookings();
+        renderBookingCalendar();
         updateStats();
-
     } catch (error) {
         console.error("Booking loading failed:",error);
         setTableMessage("bookingsTableBody",7,"Could not load bookings: " + error.message);
@@ -885,17 +685,20 @@ function renderBookings() {
                     <a class="link-btn" href="${STACK_HERO_PAYMENT_LINK}" target="_blank" rel="noopener noreferrer">Open Stack Hero</a>
                     <span class="info-note">Awaiting payment</span>
                 </div>`;
-        } else if (status === "paid") {
-            actions = `<span class="status paid">Payment verified</span>`;
+        } else if (status === "completed") {
+            actions = `<span class="status approved">Completed</span>`;
         } else {
             actions = `<span class="info-note">No action available</span>`;
         }
 
-        const deleteButton = `
-            <button type="button" class="delete-icon-btn"
-                title="Permanently delete this booking and all related records"
-                aria-label="Delete booking"
-                onclick="deleteBooking('${escapeHtml(booking.id)}')">🗑</button>`;
+        const scheduleControls = status === "approved" ? `
+            <div class="schedule-fields">
+                <input type="date" id="schedule-date-${booking.id}" value="${escapeHtml(booking.scheduled_date || booking.preferred_date || "")}" aria-label="Appointment date">
+                <input type="time" id="schedule-start-${booking.id}" value="${escapeHtml(booking.scheduled_start_time || booking.preferred_start_time || "")}" aria-label="Start time">
+                <input type="time" id="schedule-end-${booking.id}" value="${escapeHtml(booking.scheduled_end_time || "")}" aria-label="End time">
+                <input type="text" id="schedule-note-${booking.id}" value="${escapeHtml(booking.schedule_admin_note || "")}" placeholder="Admin note">
+            </div>
+            <button class="secondary-btn" onclick="saveBookingSchedule('${booking.id}')">Save Appointment</button>` : "";
 
         return `
             <tr>
@@ -905,7 +708,7 @@ function renderBookings() {
                 <td>${Number(booking.quantity || 0)}</td>
                 <td>${money(calculateBookingAmount(booking))}</td>
                 <td>${niceStatus(status)}</td>
-                <td><div class="action-group">${actions}${deleteButton}</div></td>
+                <td>${actions}${scheduleControls}</td>
             </tr>`;
     }).join("");
 }
@@ -924,55 +727,8 @@ function renderRecentBookings() {
             <td>${escapeHtml(booking.service?.name || "Service unavailable")}</td>
             <td><strong>${escapeHtml(booking.instrument || "Not specified")}</strong></td>
             <td>${money(calculateBookingAmount(booking))}</td>
-            <td>${niceStatus(booking.status)}</td>
+            <td>${niceStatus(booking.status)}${booking.scheduled_date ? `<br><small>${escapeHtml(booking.scheduled_date)} ${escapeHtml(booking.scheduled_start_time || "")}</small>` : ""}</td>
         </tr>`).join("");
-}
-
-async function deleteBooking(id) {
-    if (!currentAdmin) return;
-
-    const booking = bookingsCache.find(item => item.id === id);
-    if (!booking) {
-        alert("Booking could not be found. Refresh the page.");
-        return;
-    }
-
-    const customerName = booking.profile?.full_name || booking.profile?.username || "Customer";
-    const serviceName = booking.service?.name || "Service unavailable";
-
-    const confirmed = confirm(
-        "PERMANENTLY DELETE THIS BOOKING?\n\n" +
-        "Customer: " + customerName + "\n" +
-        "Service: " + serviceName + "\n" +
-        "Booking status: " + String(booking.status || "pending") + "\n\n" +
-        "This will permanently delete the booking and all records linked to it, " +
-        "including payment submissions, issued receipts, booking history, notifications and customer reviews.\n\n" +
-        "This action cannot be undone. Continue?"
-    );
-
-    if (!confirmed) return;
-
-    try {
-        const { data, error } = await supabaseClient.rpc(
-            "maestropay_delete_booking",
-            { p_booking_id: id }
-        );
-
-        if (error) throw error;
-
-        if (!data || data.success !== true) {
-            throw new Error("The database did not confirm that the booking was deleted.");
-        }
-
-        await refreshDashboard();
-        await loadAdminNotifications();
-
-        alert("The booking and its associated records have been permanently deleted.");
-
-    } catch (error) {
-        console.error("Booking deletion failed:", error);
-        alert("Could not delete this booking: " + error.message);
-    }
 }
 
 async function updateBookingStatus(id,status) {
@@ -1003,10 +759,106 @@ async function updateBookingStatus(id,status) {
         : "Booking rejected.");
 }
 
+/* BOOKING SCHEDULING AND CALENDAR */
 
-/* =========================================================
-   PAYMENT SUBMISSIONS
-========================================================= */
+async function saveBookingSchedule(id) {
+    if (!currentAdmin) return;
+
+    const booking = bookingsCache.find(b => b.id === id);
+    if (!booking || booking.status !== "approved") {
+        alert("Only approved bookings can be scheduled.");
+        return;
+    }
+
+    const date = byId("schedule-date-" + id).value;
+    const start = byId("schedule-start-" + id).value;
+    const end = byId("schedule-end-" + id).value;
+    const note = byId("schedule-note-" + id).value.trim() || null;
+
+    if (!date || !start) {
+        alert("Choose an appointment date and start time.");
+        return;
+    }
+
+    if (end && end <= start) {
+        alert("End time must be later than start time.");
+        return;
+    }
+
+    const {error} = await supabaseClient.from("bookings").update({
+        scheduled_date:date,
+        scheduled_start_time:start,
+        scheduled_end_time:end || null,
+        schedule_admin_note:note,
+        updated_at:new Date().toISOString()
+    }).eq("id",id);
+
+    if (error) {
+        alert("Could not save appointment: " + error.message);
+        return;
+    }
+
+    await loadBookings();
+    alert("Appointment saved successfully.");
+}
+
+function changeCalendarMonth(delta) {
+    calendarMonth = new Date(
+        calendarMonth.getFullYear(),
+        calendarMonth.getMonth() + delta,
+        1
+    );
+    renderBookingCalendar();
+}
+
+function renderBookingCalendar() {
+    const grid = byId("bookingCalendar");
+    const label = byId("calendarMonthLabel");
+
+    if (!grid || !label) return;
+
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+
+    label.textContent = calendarMonth.toLocaleDateString("en-KE", {
+        month:"long",
+        year:"numeric"
+    });
+
+    const firstDay = new Date(year,month,1).getDay();
+    const days = new Date(year,month+1,0).getDate();
+    const cells = [];
+
+    for (let i = 0; i < firstDay; i++) {
+        cells.push('<div class="calendar-day"></div>');
+    }
+
+    for (let day = 1; day <= days; day++) {
+        const dateKey = `${year}-${String(month+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+
+        const entries = bookingsCache.filter(b =>
+            b.scheduled_date &&
+            String(b.scheduled_date).slice(0,10) === dateKey
+        );
+
+        cells.push(`
+            <div class="calendar-day">
+                <strong>${day}</strong>
+                ${entries.map(b => `
+                    <small>
+                        ${escapeHtml(b.profile?.full_name || b.profile?.username || "Customer")}<br>
+                        ${escapeHtml(b.scheduled_start_time || "Time pending")} ·
+                        ${escapeHtml(b.service?.name || "Service")}
+                    </small>
+                `).join("")}
+            </div>
+        `);
+    }
+
+    grid.innerHTML = cells.join("");
+}
+
+/* PAYMENT SUBMISSIONS */
 
 async function loadPayments() {
     setTableMessage("paymentsTableBody",7,"Loading customer payment submissions...");
@@ -1037,7 +889,6 @@ async function loadPayments() {
 
         paymentCache = submissions.map(payment => {
             const booking = bookingMap.get(payment.booking_id);
-
             return {
                 ...payment,
                 profile:profileMap.get(payment.customer_id),
@@ -1048,7 +899,6 @@ async function loadPayments() {
 
         renderPayments();
         updateStats();
-
     } catch (error) {
         console.error("Payment loading failed:",error);
         setTableMessage("paymentsTableBody",7,"Could not load payment submissions: " + error.message);
@@ -1124,9 +974,7 @@ async function reviewPayment(paymentId,decision) {
         );
 
         if (!confirmed) return;
-
         notes = prompt("Optional administrator verification note:","Payment verified against M-Pesa records.") || "";
-
     } else {
         notes = prompt("Enter the reason for rejecting this payment submission:") || "";
 
@@ -1169,13 +1017,10 @@ async function reviewPayment(paymentId,decision) {
         : "Payment submission rejected.");
 }
 
-
-/* =========================================================
-   RECEIPT MANAGEMENT
-========================================================= */
+/* RECEIPT MANAGEMENT */
 
 async function loadReceipts() {
-    setTableMessage("receiptsTableBody",7,"Loading issued receipts...");
+    setTableMessage("receiptsTableBody",8,"Loading issued receipts...");
 
     try {
         const { data,error } = await supabaseClient
@@ -1188,16 +1033,15 @@ async function loadReceipts() {
         receiptCache = data || [];
         renderReceipts();
         renderPayments();
-
     } catch (error) {
         console.error("Receipt loading failed:",error);
-        setTableMessage("receiptsTableBody",7,"Could not load receipts: " + error.message);
+        setTableMessage("receiptsTableBody",8,"Could not load receipts: " + error.message);
     }
 }
 
 function renderReceipts() {
     if (!receiptCache.length) {
-        setTableMessage("receiptsTableBody",7,"No receipts have been issued yet.");
+        setTableMessage("receiptsTableBody",8,"No receipts have been issued yet.");
         return;
     }
 
@@ -1210,6 +1054,7 @@ function renderReceipts() {
             <td>${escapeHtml(receipt.mpesa_code)}</td>
             <td>${formatDate(receipt.paid_at)}</td>
             <td>${formatDate(receipt.issued_at)}</td>
+            <td><button class="secondary-btn" onclick="verifyAdminReceipt('${receipt.receipt_number}','${receipt.verification_token}')">Verify</button></td>
         </tr>`).join("");
 }
 
@@ -1279,11 +1124,9 @@ async function issueReceipt(paymentId) {
 
     if (error) {
         console.error("Receipt issue error:",error);
-
         alert(error.code === "23505"
             ? "A receipt already exists for this payment."
             : "Could not issue receipt: " + error.message);
-
         return;
     }
 
@@ -1294,10 +1137,121 @@ async function issueReceipt(paymentId) {
     alert("MaestroPay receipt issued successfully!\n\nReceipt Number: " + data.receipt_number + "\n\nThe customer can now access the receipt from My Receipts.");
 }
 
+/* RECEIPT VERIFICATION */
 
-/* =========================================================
-   SERVICES AND PRICES
-========================================================= */
+async function verifyAdminReceipt(number,token) {
+    if (!currentAdmin || !number || !token) return;
+
+    const {data,error} = await supabaseClient.rpc("maestropay_verify_receipt",{
+        p_receipt_number:number,
+        p_verification_token:token
+    });
+
+    if (error) {
+        alert("Verification failed: " + error.message);
+        return;
+    }
+
+    const result = Array.isArray(data) ? data[0] : data;
+
+    if (!result?.is_valid) {
+        alert("Receipt could not be verified.");
+        return;
+    }
+
+    alert(
+        "VALID MAESTROPAY RECEIPT\n\n" +
+        "Receipt: " + result.receipt_number + "\n" +
+        "Customer: " + result.customer_name + "\n" +
+        "Service: " + result.service_name + "\n" +
+        "Amount: " + money(result.amount_paid) + "\n" +
+        "Paid: " + formatDate(result.paid_at) + "\n" +
+        "Issued: " + formatDate(result.issued_at)
+    );
+}
+
+/* CUSTOMER REVIEW MODERATION */
+
+async function loadReviews() {
+    const box = byId("reviewsList");
+    if (!box || !currentAdmin) return;
+
+    box.innerHTML = '<div class="empty">Loading reviews...</div>';
+
+    try {
+        const {data,error} = await supabaseClient
+            .from("customer_reviews")
+            .select("id,booking_id,customer_id,rating,review_text,is_public,created_at")
+            .order("created_at",{ascending:false});
+
+        if (error) throw error;
+
+        const reviews = data || [];
+
+        if (!reviews.length) {
+            box.innerHTML = '<div class="empty">No customer reviews yet.</div>';
+            return;
+        }
+
+        const profiles = await fetchRelatedRows(
+            "profiles",
+            "id,full_name,username",
+            reviews.map(r => r.customer_id)
+        );
+
+        const profileMap = new Map(profiles.map(p => [p.id,p]));
+
+        box.innerHTML = reviews.map(review => {
+            const profile = profileMap.get(review.customer_id) || {};
+            const rating = Math.max(0,Math.min(5,Number(review.rating) || 0));
+            const stars = "★".repeat(rating) + "☆".repeat(5-rating);
+
+            return `
+                <article class="review-card">
+                    <div class="section-heading">
+                        <div>
+                            <strong>${escapeHtml(profile.full_name || profile.username || "Customer")}</strong>
+                            <div class="review-stars">${stars}</div>
+                        </div>
+                        <span class="status ${review.is_public ? "approved" : "pending"}">
+                            ${review.is_public ? "Public" : "Private"}
+                        </span>
+                    </div>
+                    <p>${escapeHtml(review.review_text || "No written comment.")}</p>
+                    <small>${escapeHtml(formatDate(review.created_at))}</small>
+                    <div style="margin-top:10px">
+                        <button
+                            class="${review.is_public ? "danger-btn" : "primary-btn"}"
+                            onclick="setReviewVisibility('${review.id}',${!review.is_public})">
+                            ${review.is_public ? "Hide from public" : "Publish review"}
+                        </button>
+                    </div>
+                </article>`;
+        }).join("");
+
+    } catch (error) {
+        console.error("Review loading failed:",error);
+        box.innerHTML = `<div class="empty">Could not load reviews: ${escapeHtml(error.message)}</div>`;
+    }
+}
+
+async function setReviewVisibility(id,isPublic) {
+    if (!currentAdmin) return;
+
+    const {error} = await supabaseClient
+        .from("customer_reviews")
+        .update({is_public:isPublic})
+        .eq("id",id);
+
+    if (error) {
+        alert("Could not update review: " + error.message);
+        return;
+    }
+
+    await loadReviews();
+}
+
+/* SERVICES AND PRICES */
 
 async function loadServices() {
     setTableMessage("servicesTableBody",3,"Loading active services...");
@@ -1323,17 +1277,13 @@ async function loadServices() {
                 <td class="service-price">${money(service.unit_price)}</td>
                 <td>${escapeHtml(String(service.pricing_unit || "").replace(/_/g," "))}</td>
             </tr>`).join("");
-
     } catch (error) {
         console.error("Service loading failed:",error);
         setTableMessage("servicesTableBody",3,"Could not load services: " + error.message);
     }
 }
 
-
-/* =========================================================
-   CUSTOMER MESSAGING SYSTEM
-========================================================= */
+/* CUSTOMER MESSAGING SYSTEM */
 
 function getCustomerDisplayName(customerId) {
     const profile = customerProfiles.get(customerId);
@@ -1365,7 +1315,6 @@ function groupMessagesByCustomer() {
         if (!grouped.has(message.customer_id)) {
             grouped.set(message.customer_id,[]);
         }
-
         grouped.get(message.customer_id).push(message);
     });
 
@@ -1434,7 +1383,6 @@ async function loadMessages() {
                 ...message,
                 attachments:attachmentsByMessage.get(message.id) || []
             }));
-
         } else {
             messagesCache = messagesCache.map(message => ({
                 ...message,
@@ -1446,7 +1394,6 @@ async function loadMessages() {
 
         if (selectedCustomerId && messagesCache.some(m => m.customer_id === selectedCustomerId)) {
             await openConversation(selectedCustomerId);
-
         } else if (selectedCustomerId) {
             selectedCustomerId = null;
             resetChatPanel();
@@ -1503,7 +1450,6 @@ function renderConversationList() {
 
         if (attachmentCount) {
             preview += ` · ${attachmentCount} PDF attachment${attachmentCount === 1 ? "" : "s"}`;
-
         } else if (latest?.attachment_name) {
             preview += " · PDF: " + latest.attachment_name;
         }
@@ -1660,12 +1606,60 @@ async function openConversation(customerId) {
 
                     ${message.message_body ? escapeHtml(message.message_body) : ""}
                     ${attachmentHtml}
+                    <div class="attachment-actions">
+                        <button class="danger-btn" onclick="deleteAdminMessage('${message.id}')">
+                            Delete message and PDFs
+                        </button>
+                    </div>
                 </div>
             </div>`);
     }
 
     container.innerHTML = renderedMessages.join("");
     container.scrollTop = container.scrollHeight;
+}
+
+/* DELETE MESSAGE AND ATTACHED PDF FILES */
+
+async function deleteAdminMessage(id) {
+    if (!currentAdmin) return;
+
+    const message = messagesCache.find(m => m.id === id);
+    if (!message) return;
+
+    if (!confirm("Permanently delete this message and all its PDF attachments?")) return;
+
+    try {
+        const paths = [...new Set([
+            ...(message.attachments || []).map(a => a.file_path),
+            message.attachment_path
+        ].filter(Boolean))];
+
+        if (paths.length) {
+            const {error} = await supabaseClient
+                .storage
+                .from(MESSAGE_BUCKET)
+                .remove(paths);
+
+            if (error) {
+                throw new Error("PDF deletion failed: " + error.message);
+            }
+        }
+
+        const {error} = await supabaseClient
+            .from("messages")
+            .delete()
+            .eq("id",id);
+
+        if (error) throw error;
+
+        await loadMessages();
+        alert("Message and PDF attachments deleted.");
+
+    } catch (error) {
+        console.error("Message deletion failed:",error);
+        alert("Could not delete message: " + error.message);
+    }
 }
 
 async function sendAdminReply() {
@@ -1715,10 +1709,7 @@ async function sendAdminReply() {
     }
 }
 
-
-/* =========================================================
-   DASHBOARD STATISTICS
-========================================================= */
+/* DASHBOARD STATISTICS */
 
 function updateStats() {
     byId("totalBookings").textContent = bookingsCache.length;
@@ -1738,10 +1729,7 @@ function updateStats() {
     byId("verifiedRevenue").textContent = money(verifiedRevenue);
 }
 
-
-/* =========================================================
-   COMPLETE DASHBOARD REFRESH
-========================================================= */
+/* COMPLETE DASHBOARD REFRESH */
 
 async function refreshDashboard() {
     await loadBookings();
@@ -1751,10 +1739,7 @@ async function refreshDashboard() {
     updateStats();
 }
 
-
-/* =========================================================
-   RESTORE SESSION AND WATCH AUTHENTICATION
-========================================================= */
+/* RESTORE SESSION AND WATCH AUTHENTICATION */
 
 (async function restoreAdminSession() {
     const { data,error } = await supabaseClient.auth.getSession();
