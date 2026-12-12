@@ -405,6 +405,10 @@
     const MESSAGE_BUCKET = "customer-message-pdfs";
     const MAX_PDF_SIZE = 10 * 1024 * 1024;
 
+    // Customer destination after email confirmation.
+    const CUSTOMER_PORTAL_URL =
+        "https://heismuturi-ctrl.github.io/MaestroPay/client.html";
+
     const client = window.supabase.createClient(
         SUPABASE_URL,
         SUPABASE_PUBLISHABLE_KEY
@@ -881,7 +885,6 @@
 
     // =====================================================
     // CUSTOMER MESSAGE SUBMISSION
-    // FIXED: MESSAGE BODY SATISFIES DATABASE CONSTRAINT
     // =====================================================
 
     $("customerMessageForm").addEventListener("submit", async event => {
@@ -919,7 +922,6 @@
         let insertedMessageId = null;
 
         try {
-            // Upload every selected PDF to the private Storage bucket.
             const attachmentRows = [];
 
             for (let index = 0; index < files.length; index++) {
@@ -957,17 +959,6 @@
 
             showMessage($("customerMessageStatus"), "Saving your message...");
 
-            /*
-             * IMPORTANT DATABASE FIX:
-             * The message_has_content constraint requires either:
-             * 1. A non-empty message_body, OR
-             * 2. A non-null attachment_path.
-             *
-             * Our PDFs are stored in message_attachments, not directly
-             * in messages. Therefore, a PDF-only submission must have
-             * a non-empty message_body.
-             */
-
             const savedMessageBody = messageBody ||
                 (files.length ? "PDF attachment(s) submitted." : null);
 
@@ -988,7 +979,6 @@
 
             insertedMessageId = insertedMessage.id;
 
-            // Link every uploaded PDF to the same message.
             if (attachmentRows.length) {
                 const rowsToInsert = attachmentRows.map(attachment => ({
                     message_id: insertedMessageId,
@@ -1018,7 +1008,6 @@
         } catch (error) {
             console.error("Sending customer message failed:", error);
 
-            // Remove uploaded files if saving the message or attachment records fails.
             if (uploadedPaths.length) {
                 const { error: cleanupError } = await client.storage
                     .from(MESSAGE_BUCKET)
@@ -1029,7 +1018,6 @@
                 }
             }
 
-            // Remove the incomplete message if its attachment records failed.
             if (insertedMessageId) {
                 const { error: deleteError } = await client
                     .from("messages")
@@ -1091,6 +1079,11 @@
     $("loginTab").addEventListener("click", showLogin);
     $("signupTab").addEventListener("click", showSignup);
 
+    // =====================================================
+    // UPDATED CUSTOMER REGISTRATION
+    // Redirects confirmation emails to the customer portal.
+    // =====================================================
+
     $("signupForm").addEventListener("submit", async event => {
         event.preventDefault();
 
@@ -1104,12 +1097,20 @@
         const strongPassword = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
         if (!strongPassword.test(password)) {
-            showMessage($("authMessage"), "Password must have at least 8 characters, one uppercase letter, one number and one special character.", "error");
+            showMessage(
+                $("authMessage"),
+                "Password must have at least 8 characters, one uppercase letter, one number and one special character.",
+                "error"
+            );
             return;
         }
 
         if (!/^[a-z0-9_]{3,30}$/.test(username)) {
-            showMessage($("authMessage"), "Username must be 3–30 characters and contain only lowercase letters, numbers or underscores.", "error");
+            showMessage(
+                $("authMessage"),
+                "Username must be 3–30 characters and contain only lowercase letters, numbers or underscores.",
+                "error"
+            );
             return;
         }
 
@@ -1118,13 +1119,14 @@
 
         try {
             const { data, error } = await client.auth.signUp({
-                email,
-                password,
+                email: email,
+                password: password,
                 options: {
+                    emailRedirectTo: CUSTOMER_PORTAL_URL + "?email_confirmed=1",
                     data: {
                         full_name: fullName,
-                        username,
-                        phone
+                        username: username,
+                        phone: phone
                     }
                 }
             });
@@ -1133,16 +1135,35 @@
 
             if (data.session && data.user) {
                 await loadProfile(data.user);
-                showMessage($("authMessage"), "Your account has been created. Welcome to MaestroPay!", "success");
+
+                showMessage(
+                    $("authMessage"),
+                    "Your account has been created successfully!",
+                    "success"
+                );
+
                 await showDashboard(data.user);
+
             } else {
-                showMessage($("authMessage"), "Your account has been created. Please check your email and confirm your address. Then return here and sign in.", "success");
                 $("signupForm").reset();
                 showLogin();
+
+                showMessage(
+                    $("authMessage"),
+                    "Your account has been created! Please check your email and click the confirmation link. You will then be redirected here to sign in.",
+                    "success"
+                );
             }
+
         } catch (error) {
             console.error("Signup error:", error);
-            showMessage($("authMessage"), error.message || "Registration failed. Please try again.", "error");
+
+            showMessage(
+                $("authMessage"),
+                error.message || "Registration failed. Please try again.",
+                "error"
+            );
+
         } finally {
             setBusy(button, false, "", "Create My Account");
         }
@@ -1183,7 +1204,7 @@
 
         try {
             const { error } = await client.auth.resetPasswordForEmail(email, {
-                redirectTo: window.location.origin + window.location.pathname
+                redirectTo: CUSTOMER_PORTAL_URL
             });
 
             if (error) throw error;
@@ -1322,18 +1343,64 @@
         showLogin();
     });
 
+    // =====================================================
+    // UPDATED PORTAL STARTUP AND EMAIL CONFIRMATION
+    // =====================================================
+
     async function startPortal() {
         try {
+            const params = new URLSearchParams(window.location.search);
+            const emailConfirmed = params.get("email_confirmed") === "1";
+
             const { data, error } = await client.auth.getSession();
 
             if (error) throw error;
 
+            if (emailConfirmed) {
+
+                // Clear the local session if Supabase created one
+                // during the email confirmation process.
+                if (data.session) {
+                    const { error: signOutError } =
+                        await client.auth.signOut({ scope: "local" });
+
+                    if (signOutError) throw signOutError;
+                }
+
+                // Remove confirmation parameters from the address bar.
+                window.history.replaceState(
+                    {},
+                    document.title,
+                    window.location.pathname
+                );
+
+                // Display the customer login page.
+                $("dashboard").style.display = "none";
+                $("authArea").classList.remove("hidden");
+
+                showLogin();
+
+                showMessage(
+                    $("authMessage"),
+                    "Your email has been confirmed successfully! You can now log in to your MaestroPay account.",
+                    "success"
+                );
+
+                return;
+            }
+
             if (data.session?.user) {
                 await showDashboard(data.session.user);
             }
+
         } catch (error) {
             console.error("Session restoration error:", error);
-            showMessage($("authMessage"), "Could not restore your session: " + error.message, "error");
+
+            showMessage(
+                $("authMessage"),
+                "Could not restore your session: " + error.message,
+                "error"
+            );
         }
     }
 
