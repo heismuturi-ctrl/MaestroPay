@@ -405,13 +405,20 @@
     const MESSAGE_BUCKET = "customer-message-pdfs";
     const MAX_PDF_SIZE = 10 * 1024 * 1024;
 
-    // Customer destination after email confirmation.
+    // Always use the actual customer portal URL for email confirmation.
     const CUSTOMER_PORTAL_URL =
         "https://heismuturi-ctrl.github.io/MaestroPay/client.html";
 
     const client = window.supabase.createClient(
         SUPABASE_URL,
-        SUPABASE_PUBLISHABLE_KEY
+        SUPABASE_PUBLISHABLE_KEY,
+        {
+            auth: {
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true
+            }
+        }
     );
 
     const $ = (id) => document.getElementById(id);
@@ -432,14 +439,14 @@
         });
     }
 
-    function showLogin() {
+    function showLogin(message = "", type = "") {
         $("loginForm").classList.remove("hidden");
         $("signupForm").classList.add("hidden");
         $("loginTab").classList.add("active");
         $("signupTab").classList.remove("active");
         $("authTitle").textContent = "Welcome Back";
         $("authDescription").textContent = "Sign in to access your MaestroPay customer account.";
-        showMessage($("authMessage"), "");
+        showMessage($("authMessage"), message, type);
     }
 
     function showSignup() {
@@ -649,9 +656,7 @@
         });
     }
 
-    // =====================================================
     // MULTIPLE PDF ATTACHMENTS
-    // =====================================================
 
     function getSelectedPdfFiles() {
         return Array.from($("customerMessagePdf").files || []);
@@ -816,21 +821,12 @@
                 card.appendChild(label);
 
                 attachments.forEach(attachment => {
-                    addAttachmentButton(
-                        card,
-                        attachment.file_path,
-                        attachment.file_name
-                    );
+                    addAttachmentButton(card, attachment.file_path, attachment.file_name);
                 });
             }
 
-            // Support messages created before the multiple-attachment update.
             if (message.attachment_path) {
-                addAttachmentButton(
-                    card,
-                    message.attachment_path,
-                    message.attachment_name
-                );
+                addAttachmentButton(card, message.attachment_path, message.attachment_name);
             }
 
             history.appendChild(card);
@@ -883,9 +879,7 @@
         }
     }
 
-    // =====================================================
     // CUSTOMER MESSAGE SUBMISSION
-    // =====================================================
 
     $("customerMessageForm").addEventListener("submit", async event => {
         event.preventDefault();
@@ -899,11 +893,7 @@
         const files = getSelectedPdfFiles();
 
         if (!messageBody && !files.length) {
-            showMessage(
-                $("customerMessageStatus"),
-                "Please write a message or attach at least one PDF before sending.",
-                "error"
-            );
+            showMessage($("customerMessageStatus"), "Please write a message or attach at least one PDF before sending.", "error");
             return;
         }
 
@@ -937,8 +927,7 @@
                     ? window.crypto.randomUUID()
                     : Date.now() + "-" + Math.random().toString(36).slice(2);
 
-                const attachmentPath =
-                    currentUser.id + "/" + uniqueId + "-" + safeName;
+                const attachmentPath = currentUser.id + "/" + uniqueId + "-" + safeName;
 
                 const { error: uploadError } = await client.storage
                     .from(MESSAGE_BUCKET)
@@ -1030,11 +1019,7 @@
                 }
             }
 
-            showMessage(
-                $("customerMessageStatus"),
-                "Could not send your message: " + error.message,
-                "error"
-            );
+            showMessage($("customerMessageStatus"), "Could not send your message: " + error.message, "error");
         } finally {
             setBusy(button, false, "", "Send Message");
         }
@@ -1076,13 +1061,7 @@
         }
     }
 
-    $("loginTab").addEventListener("click", showLogin);
-    $("signupTab").addEventListener("click", showSignup);
-
-    // =====================================================
-    // UPDATED CUSTOMER REGISTRATION
-    // Redirects confirmation emails to the customer portal.
-    // =====================================================
+    // ACCOUNT CREATION WITH THE CORRECT EMAIL CONFIRMATION REDIRECT
 
     $("signupForm").addEventListener("submit", async event => {
         event.preventDefault();
@@ -1097,20 +1076,12 @@
         const strongPassword = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
         if (!strongPassword.test(password)) {
-            showMessage(
-                $("authMessage"),
-                "Password must have at least 8 characters, one uppercase letter, one number and one special character.",
-                "error"
-            );
+            showMessage($("authMessage"), "Password must have at least 8 characters, one uppercase letter, one number and one special character.", "error");
             return;
         }
 
         if (!/^[a-z0-9_]{3,30}$/.test(username)) {
-            showMessage(
-                $("authMessage"),
-                "Username must be 3–30 characters and contain only lowercase letters, numbers or underscores.",
-                "error"
-            );
+            showMessage($("authMessage"), "Username must be 3–30 characters and contain only lowercase letters, numbers or underscores.", "error");
             return;
         }
 
@@ -1119,14 +1090,14 @@
 
         try {
             const { data, error } = await client.auth.signUp({
-                email: email,
-                password: password,
+                email,
+                password,
                 options: {
-                    emailRedirectTo: CUSTOMER_PORTAL_URL + "?email_confirmed=1",
+                    emailRedirectTo: CUSTOMER_PORTAL_URL,
                     data: {
                         full_name: fullName,
-                        username: username,
-                        phone: phone
+                        username,
+                        phone
                     }
                 }
             });
@@ -1135,39 +1106,25 @@
 
             if (data.session && data.user) {
                 await loadProfile(data.user);
-
-                showMessage(
-                    $("authMessage"),
-                    "Your account has been created successfully!",
-                    "success"
-                );
-
                 await showDashboard(data.user);
-
+                showMessage($("authMessage"), "Your account has been created successfully. Welcome to MaestroPay!", "success");
             } else {
                 $("signupForm").reset();
-                showLogin();
-
-                showMessage(
-                    $("authMessage"),
-                    "Your account has been created! Please check your email and click the confirmation link. You will then be redirected here to sign in.",
+                showLogin(
+                    "Your account has been created. Please check your email and click the confirmation link. After confirmation, return here and sign in.",
                     "success"
                 );
             }
 
         } catch (error) {
             console.error("Signup error:", error);
-
-            showMessage(
-                $("authMessage"),
-                error.message || "Registration failed. Please try again.",
-                "error"
-            );
-
+            showMessage($("authMessage"), error.message || "Registration failed. Please try again.", "error");
         } finally {
             setBusy(button, false, "", "Create My Account");
         }
     });
+
+    // CUSTOMER LOGIN
 
     $("loginForm").addEventListener("submit", async event => {
         event.preventDefault();
@@ -1185,6 +1142,7 @@
             if (error) throw error;
 
             await showDashboard(data.user);
+
         } catch (error) {
             console.error("Login error:", error);
             showMessage($("authMessage"), error.message || "Login failed. Check your details and try again.", "error");
@@ -1192,6 +1150,8 @@
             setBusy(button, false, "", "Sign In");
         }
     });
+
+    // FORGOT PASSWORD
 
     $("forgotPassword").addEventListener("click", async () => {
         const email = $("loginEmail").value.trim();
@@ -1218,9 +1178,7 @@
     $("serviceSelect").addEventListener("change", updateTotal);
     $("serviceQuantity").addEventListener("input", updateTotal);
 
-    // =====================================================
-    // BOOKING SUBMISSION WITH INSTRUMENT SELECTION
-    // =====================================================
+    // BOOKING SUBMISSION
 
     $("bookingForm").addEventListener("submit", async event => {
         event.preventDefault();
@@ -1245,11 +1203,7 @@
         const instrument = $("customerInstrument").value;
 
         if (!fullName || !phone || !instrument) {
-            showMessage(
-                $("bookingMessage"),
-                "Please enter your full name, phone number and select your instrument.",
-                "error"
-            );
+            showMessage($("bookingMessage"), "Please enter your full name, phone number and select your instrument.", "error");
             return;
         }
 
@@ -1301,11 +1255,7 @@
 
             if (error) throw error;
 
-            showMessage(
-                $("bookingMessage"),
-                "Your booking request has been submitted successfully. It is now awaiting admin review.",
-                "success"
-            );
+            showMessage($("bookingMessage"), "Your booking request has been submitted successfully. It is now awaiting admin review.", "success");
 
             $("bookingNotes").value = "";
             $("customerInstrument").value = "";
@@ -1313,15 +1263,13 @@
 
         } catch (error) {
             console.error("Booking error:", error);
-            showMessage(
-                $("bookingMessage"),
-                error.message || "We could not submit your booking. Please try again.",
-                "error"
-            );
+            showMessage($("bookingMessage"), error.message || "We could not submit your booking. Please try again.", "error");
         } finally {
             setBusy(button, false, "", "Submit Booking Request");
         }
     });
+
+    // SIGN OUT
 
     $("logoutButton").addEventListener("click", async () => {
         const { error } = await client.auth.signOut();
@@ -1343,47 +1291,75 @@
         showLogin();
     });
 
-    // =====================================================
-    // UPDATED PORTAL STARTUP AND EMAIL CONFIRMATION
-    // =====================================================
+    // EMAIL CONFIRMATION HANDLING
+    // After a successful signup confirmation, show the login screen.
 
     async function startPortal() {
         try {
-            const params = new URLSearchParams(window.location.search);
-            const emailConfirmed = params.get("email_confirmed") === "1";
+            const currentUrl = new URL(window.location.href);
+            const hashParameters = new URLSearchParams(
+                window.location.hash.replace(/^#/, "")
+            );
+
+            const isSignupConfirmation =
+                hashParameters.get("type") === "signup" ||
+                currentUrl.searchParams.get("type") === "signup" ||
+                currentUrl.searchParams.has("code") &&
+                currentUrl.searchParams.get("type") === "signup";
 
             const { data, error } = await client.auth.getSession();
 
             if (error) throw error;
 
-            if (emailConfirmed) {
-
-                // Clear the local session if Supabase created one
-                // during the email confirmation process.
+            if (isSignupConfirmation) {
                 if (data.session) {
-                    const { error: signOutError } =
-                        await client.auth.signOut({ scope: "local" });
+                    const { error: signOutError } = await client.auth.signOut();
 
-                    if (signOutError) throw signOutError;
+                    if (signOutError) {
+                        console.error("Confirmation session sign-out error:", signOutError);
+                    }
                 }
 
-                // Remove confirmation parameters from the address bar.
+                currentUser = null;
+                currentProfile = null;
+
+                // Remove confirmation tokens from the visible address bar.
                 window.history.replaceState(
                     {},
                     document.title,
-                    window.location.pathname
+                    CUSTOMER_PORTAL_URL
                 );
 
-                // Display the customer login page.
                 $("dashboard").style.display = "none";
                 $("authArea").classList.remove("hidden");
 
-                showLogin();
-
-                showMessage(
-                    $("authMessage"),
-                    "Your email has been confirmed successfully! You can now log in to your MaestroPay account.",
+                showLogin(
+                    "Your email has been successfully confirmed! You can now sign in to your MaestroPay account.",
                     "success"
+                );
+
+                return;
+            }
+
+            // Also handle confirmation links that return an access token
+            // without the expected signup type parameter.
+            const hasAuthTokens =
+                hashParameters.has("access_token") ||
+                hashParameters.has("error_description");
+
+            if (hasAuthTokens && hashParameters.has("error_description")) {
+                const confirmationError = hashParameters.get("error_description");
+
+                window.history.replaceState(
+                    {},
+                    document.title,
+                    CUSTOMER_PORTAL_URL
+                );
+
+                showLogin(
+                    "Email confirmation could not be completed: " +
+                    decodeURIComponent(confirmationError.replace(/\+/g, " ")),
+                    "error"
                 );
 
                 return;
@@ -1394,15 +1370,13 @@
             }
 
         } catch (error) {
-            console.error("Session restoration error:", error);
-
-            showMessage(
-                $("authMessage"),
-                "Could not restore your session: " + error.message,
-                "error"
-            );
+            console.error("Portal startup error:", error);
+            showMessage($("authMessage"), "Could not open your customer portal: " + error.message, "error");
         }
     }
+
+    $("loginTab").addEventListener("click", () => showLogin());
+    $("signupTab").addEventListener("click", showSignup);
 
     client.auth.onAuthStateChange((event, session) => {
         if (event === "SIGNED_OUT") {
@@ -1416,6 +1390,7 @@
     });
 
     startPortal();
+
 })();
 </script>
 </body>
